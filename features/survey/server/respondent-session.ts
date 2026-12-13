@@ -1,0 +1,39 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { sealData, unsealData } from "iron-session";
+import { getSessionSecret } from "@/lib/server/env";
+import type { SectionSlug } from "../data/sections";
+
+/**
+ * Remembers who started which section, between the landing page and the
+ * final submit. Holds only the email hash, never the email.
+ */
+type RespondentSession = { emailHash: string; section: SectionSlug };
+
+const COOKIE = "caer_respondent";
+const TTL_SECONDS = 60 * 60 * 6;
+
+export async function startRespondentSession(data: RespondentSession) {
+  const sealed = await sealData(data, { password: getSessionSecret(), ttl: TTL_SECONDS });
+  (await cookies()).set(COOKIE, sealed, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/survey",
+    maxAge: TTL_SECONDS,
+  });
+}
+
+export async function getRespondentSession(): Promise<RespondentSession | null> {
+  const raw = (await cookies()).get(COOKIE)?.value;
+  if (!raw) return null;
+  try {
+    const data = await unsealData<Partial<RespondentSession>>(raw, {
+      password: getSessionSecret(),
+      ttl: TTL_SECONDS,
+    });
+    return data.emailHash && data.section ? (data as RespondentSession) : null;
+  } catch {
+    return null;
+  }
+}
