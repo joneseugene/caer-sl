@@ -19,7 +19,7 @@ export const submissions = pgTable(
 );
 
 /** People who can sign in to the admin area. Create them with `npm run db:seed`. */
-export const adminUsers = pgTable("admin_users", {
+export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   /** Stored lower-case. */
   email: text("email").notNull().unique(),
@@ -36,7 +36,7 @@ export const passwordResetTokens = pgTable(
     tokenHash: text("token_hash").primaryKey(),
     adminId: uuid("admin_id")
       .notNull()
-      .references(() => adminUsers.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: "cascade" }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("password_reset_tokens_admin_idx").on(t.adminId)],
