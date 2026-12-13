@@ -10,13 +10,13 @@ import { consentStatement, getSection, surveySections } from "../data/sections";
 import { startSurveySchema, type StartSurveyField } from "../schemas/start-survey";
 
 /** Step 1 "Who are you?", then step 2 tailored to the choice: consent, email, begin. */
-export function StartSurveyForm() {
+export function StartSurveyForm({ initialSection }: { initialSection?: string } = {}) {
   const [state, formAction, pending] = useActionState(
     startSurvey,
     initialFormState as FormState<StartSurveyField>,
   );
   const { errors, onSubmit, clearError } = useFormValidation(startSurveySchema, state);
-  const [picked, setPicked] = useState<string>(state.values?.section ?? "");
+  const [picked, setPicked] = useState<string>(state.values?.section ?? (getSection(initialSection ?? "") ? initialSection! : ""));
   const section = getSection(picked);
 
   return (

@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { sealData, unsealData } from "iron-session";
 import { getSessionSecret } from "@/lib/server/env";
@@ -27,6 +28,8 @@ export async function startRespondentSession(data: RespondentSession) {
 export async function getRespondentSession(): Promise<RespondentSession | null> {
   const raw = (await cookies()).get(COOKIE)?.value;
   if (!raw) return null;
+  // Unsealing checks the expiry against the clock, so it must run per request.
+  await io();
   try {
     const data = await unsealData<Partial<RespondentSession>>(raw, {
       password: getSessionSecret(),
@@ -36,4 +39,8 @@ export async function getRespondentSession(): Promise<RespondentSession | null> 
   } catch {
     return null;
   }
+}
+
+export async function endRespondentSession() {
+  (await cookies()).delete({ name: COOKIE, path: "/survey" });
 }

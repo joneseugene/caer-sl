@@ -1,0 +1,61 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { routes } from "@/config/routes";
+import { getSection } from "../data/sections";
+import { getQuestionnaire } from "../questionnaire";
+import { validateAnswers } from "../questionnaire/validate";
+import { endRespondentSession, getRespondentSession } from "../server/respondent-session";
+import { DuplicateSubmissionError, getSubmissionRepository } from "../server/submission-repository";
+
+export type SubmitSectionState = {
+  status: "idle" | "error";
+  message?: string;
+  errors?: Record<string, string>;
+  /** "restart" means the person must start again from the survey page. */
+  code?: "restart" | "duplicate";
+};
+
+const MAX_PAYLOAD = 200_000;
+
+export async function submitSection(_prev: SubmitSectionState, formData: FormData): Promise<SubmitSectionState> {
+  const slug = String(formData.get("section") ?? "");
+  const questionnaire = getQuestionnaire(slug);
+  const section = getSection(slug);
+  if (!questionnaire || !section) return { status: "error", message: "This section doesn't exist." };
+
+  const session = await getRespondentSession();
+  if (!session || session.section !== section.slug) {
+    return {
+      status: "error",
+      code: "restart",
+      message: "Your session has expired. Your answers are saved on this device; confirm your email again to submit them.",
+    };
+  }
+
+  const raw = String(formData.get("answers") ?? "");
+  if (raw.length > MAX_PAYLOAD) return { status: "error", message: "These answers are too long to save." };
+  let answers: unknown;
+  try {
+    answers = JSON.parse(raw || "{}");
+  } catch {
+    return { status: "error", message: "We couldn't read your answers. Please try again." };
+  }
+
+  const result = validateAnswers(questionnaire, answers);
+  if (!result.ok) {
+    return { status: "error", errors: result.errors, message: "Some answers need a fix. They're marked below." };
+  }
+
+  try {
+    await getSubmissionRepository().create({ section: section.slug, emailHash: session.emailHash, answers: result.data });
+  } catch (error) {
+    if (error instanceof DuplicateSubmissionError) {
+      return { status: "error", code: "duplicate", message: `This email has already completed the ${section.title} section. Thank you for taking part.` };
+    }
+    throw error;
+  }
+
+  await endRespondentSession();
+  redirect(routes.surveyThankYou(section.slug));
+}

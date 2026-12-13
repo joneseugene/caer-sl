@@ -78,7 +78,7 @@ export async function requestPasswordReset(
   const { email } = parsed.data;
   const admin = await adminRepository.findByEmail(email);
   if (admin && hit(`reset:${email}`, 3, FIFTEEN_MINUTES)) {
-    const token = createResetToken(admin.id);
+    const token = await createResetToken(admin.id);
     const link = `${getAppUrl()}${routes.auth.resetPassword}?token=${encodeURIComponent(token)}`;
     await mailer.send({
       to: admin.email,
@@ -104,7 +104,7 @@ export async function resetPassword(
     return { status: "error", fieldErrors: toFieldErrors(parsed.error) };
   }
 
-  const adminId = consumeResetToken(parsed.data.token);
+  const adminId = await consumeResetToken(parsed.data.token);
   if (!adminId) {
     return { status: "error", message: "This reset link has expired or was already used. Request a new one." };
   }

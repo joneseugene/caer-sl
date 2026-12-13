@@ -1,32 +1,46 @@
 import "server-only";
+import { and, eq, gt } from "drizzle-orm";
+import { getDb, schema } from "@/lib/db/client";
 import { memoryStore } from "@/lib/server/memory-store";
 import { randomToken, sha256 } from "@/lib/server/crypto";
 
-type ResetRecord = { adminId: string; expiresAt: number };
-
 const TTL_MS = 30 * 60 * 1000;
-const tokens = memoryStore<Map<string, ResetRecord>>("password-reset-tokens", () => new Map());
+export const RESET_TOKEN_MINUTES = TTL_MS / 60000;
 
-/** Creates a one-time token. Only its hash is stored. */
-export function createResetToken(adminId: string): string {
-  for (const [key, rec] of tokens) if (rec.adminId === adminId) tokens.delete(key);
+type ResetRecord = { adminId: string; expiresAt: Date };
+const memory = () => memoryStore<Map<string, ResetRecord>>("password-reset-tokens", () => new Map());
+
+/** Creates a one-time token (replacing older ones). Only its hash is stored. */
+export async function createResetToken(adminId: string): Promise<string> {
   const token = randomToken();
-  tokens.set(sha256(token), { adminId, expiresAt: Date.now() + TTL_MS });
+  const record = { tokenHash: sha256(token), adminId, expiresAt: new Date(Date.now() + TTL_MS) };
+  const db = getDb();
+  if (db) {
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.adminId, adminId));
+      await tx.insert(schema.passwordResetTokens).values(record);
+    });
+  } else {
+    const map = memory();
+    for (const [key, rec] of map) if (rec.adminId === adminId) map.delete(key);
+    map.set(record.tokenHash, record);
+  }
   return token;
 }
 
-/** Returns the admin id for a valid token and burns the token. */
-export function consumeResetToken(token: string): string | null {
-  const key = sha256(token);
-  const rec = tokens.get(key);
-  tokens.delete(key);
-  if (!rec || rec.expiresAt < Date.now()) return null;
-  return rec.adminId;
+/** Returns the admin id for a valid token and burns the token, in one step. */
+export async function consumeResetToken(token: string): Promise<string | null> {
+  const tokenHash = sha256(token);
+  const db = getDb();
+  if (db) {
+    const [row] = await db
+      .delete(schema.passwordResetTokens)
+      .where(and(eq(schema.passwordResetTokens.tokenHash, tokenHash), gt(schema.passwordResetTokens.expiresAt, new Date())))
+      .returning({ adminId: schema.passwordResetTokens.adminId });
+    return row?.adminId ?? null;
+  }
+  const map = memory();
+  const rec = map.get(tokenHash);
+  map.delete(tokenHash);
+  return rec && rec.expiresAt > new Date() ? rec.adminId : null;
 }
-
-export function isResetTokenValid(token: string): boolean {
-  const rec = tokens.get(sha256(token));
-  return !!rec && rec.expiresAt >= Date.now();
-}
-
-export const RESET_TOKEN_MINUTES = TTL_MS / 60000;

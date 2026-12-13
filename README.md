@@ -14,6 +14,7 @@ The public website of the Centre for Academic Excellence and Research, Sierra Le
 npm install
 cp .env.example .env.local          # then fill it in
 npm run hash-password -- "a strong password"   # paste the output into .env.local
+npm run db:migrate   # creates the tables in Supabase (needs DIRECT_URL)
 npm run dev
 ```
 
@@ -26,6 +27,9 @@ Password reset emails are printed in the server log until a mail provider is set
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm run hash-password -- "…"` | Makes `ADMIN_PASSWORD_HASH` |
+| `npm run db:migrate` | Applies migrations in `drizzle/` to the database |
+| `npm run db:generate` | Writes a new migration after you change `lib/db/schema.ts` |
+| `npm run db:studio` | Browses the database |
 
 ## How the code is organised
 
@@ -60,14 +64,33 @@ features/
 
 Forms validate twice with one Zod schema: in the browser for instant feedback (`hooks/use-form-validation.ts`), and again in the server action, which is the one that counts.
 
-### Data storage (to do)
+### The questionnaire
 
-There is no database yet. Submissions, password reset tokens and a changed admin password live in memory and are lost on restart.
-Each is behind a small repository interface, so a database only needs one new class per file:
+Each respondent section is data, in `features/survey/questionnaire/sections/` (one file per section, A to F),
+split into Part 1 and Part 2 as on the paper form. Question types: text, number, single choice, multiple choice,
+1 to 5 rating, rating grid and table (fixed rows or rows the respondent adds). Options like "Other (please specify)",
+"tick up to three", "None of the above", follow-ups shown only after a certain answer (`showIf`), computed totals and
+"can't be more than" checks are settings on the question.
 
-- `features/survey/server/submission-repository.ts`
-- `features/auth/server/admin-repository.ts`
-- `features/auth/server/password-reset.ts`
+One renderer (`features/survey/components/questions/`) draws every type, and one validator (`questionnaire/validate.ts`)
+checks answers in the browser before moving on and again on the server before saving. To change a question, edit the
+section file; nothing else needs to change. Every question can be skipped, as the consent statement promises.
+
+Answers are saved as a draft in the browser as people go, and submitted once at the end.
+
+### Data storage
+
+PostgreSQL on Supabase, through Drizzle (`lib/db/schema.ts`, migrations in `drizzle/`):
+
+- `submissions`: one row per completed section, answers as JSON. A unique index on (email hash, section) makes
+  the database itself refuse a second submission.
+- `admin_credentials`: the admin password after a reset (otherwise `ADMIN_PASSWORD_HASH` is used).
+- `password_reset_tokens`: hashed one-time reset tokens.
+
+Row level security is on for all three tables with no policies, so Supabase's public REST API can't read them. The app
+connects as the database owner. Without `DATABASE_URL`, local development keeps data in memory instead.
+
+Admins can filter responses by section, open any response, and download a section as CSV.
 
 Emails are sent by `lib/server/mailer.ts`, which logs them for now.
 

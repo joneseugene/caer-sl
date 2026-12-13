@@ -5,6 +5,8 @@ export const routes = {
   home: "/",
   survey: "/survey",
   surveySection: (slug: string) => `/survey/${slug}`,
+  surveyThankYou: (slug: string) => `/survey/${slug}/thank-you`,
+  surveyStart: (slug?: string) => (slug ? `/survey?section=${slug}` : "/survey"),
   auth: {
     login: "/login",
     forgotPassword: "/forgot-password",
@@ -13,6 +15,9 @@ export const routes = {
   admin: {
     dashboard: "/admin",
     responses: "/admin/responses",
+    response: (id: string) => `/admin/responses/${id}`,
+    responsesFor: (section?: string) => (section ? `/admin/responses?section=${section}` : "/admin/responses"),
+    exportCsv: (section: string) => `/admin/responses/export?section=${section}`,
   },
 } as const;
 

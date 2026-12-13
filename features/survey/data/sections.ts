@@ -100,7 +100,9 @@ export type SectionSlug = (typeof surveySections)[number]["slug"];
 
 export const sectionSlugs = surveySections.map((s) => s.slug) as [SectionSlug, ...SectionSlug[]];
 
-export function getSection(slug: string): SurveySection | undefined {
+export type KnownSection = (typeof surveySections)[number];
+
+export function getSection(slug: string): KnownSection | undefined {
   return surveySections.find((s) => s.slug === slug);
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { sealData, unsealData } from "iron-session";
 import { getSessionSecret } from "@/lib/server/env";
@@ -25,6 +26,8 @@ export async function createAdminSession(adminId: string) {
 export async function readAdminSession(): Promise<AdminSession | null> {
   const raw = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
   if (!raw) return null;
+  // Unsealing checks the expiry against the clock, so it must run per request.
+  await io();
   try {
     const data = await unsealData<Partial<AdminSession>>(raw, {
       password: getSessionSecret(),
