@@ -17,30 +17,30 @@ export interface AdminRepository {
 
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-/** Admins live in the admin_users table. Add them with `npm run db:seed`. */
+/** Admins live in the users table. Add them with `npm run db:seed`. */
 class PostgresAdminRepository implements AdminRepository {
   constructor(private db: Database) {}
 
   async findByEmail(email: string) {
     const [row] = await this.db
       .select()
-      .from(schema.adminUsers)
-      .where(eq(schema.adminUsers.email, email.trim().toLowerCase()))
+      .from(schema.users)
+      .where(eq(schema.users.email, email.trim().toLowerCase()))
       .limit(1);
     return row ?? null;
   }
 
   async findById(id: string) {
     if (!isUuid(id)) return null;
-    const [row] = await this.db.select().from(schema.adminUsers).where(eq(schema.adminUsers.id, id)).limit(1);
+    const [row] = await this.db.select().from(schema.users).where(eq(schema.users.id, id)).limit(1);
     return row ?? null;
   }
 
   async updatePassword(id: string, passwordHash: string) {
     await this.db
-      .update(schema.adminUsers)
+      .update(schema.users)
       .set({ passwordHash, updatedAt: new Date() })
-      .where(eq(schema.adminUsers.id, id));
+      .where(eq(schema.users.id, id));
   }
 }
 

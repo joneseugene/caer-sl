@@ -14,7 +14,7 @@ import postgres from "postgres";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { adminUsers } from "../lib/db/schema";
+import { users } from "../lib/db/schema";
 import { emailField, passwordField } from "../lib/validation";
 
 loadEnvConfig(process.cwd());
@@ -60,10 +60,10 @@ async function main() {
   const client = postgres(url, { prepare: false, max: 1 });
   try {
     const [row] = await drizzle(client)
-      .insert(adminUsers)
+      .insert(users)
       .values({ email, name, passwordHash })
-      .onConflictDoUpdate({ target: adminUsers.email, set: { name, passwordHash, updatedAt: new Date() } })
-      .returning({ id: adminUsers.id, email: adminUsers.email, createdAt: adminUsers.createdAt, updatedAt: adminUsers.updatedAt });
+      .onConflictDoUpdate({ target: users.email, set: { name, passwordHash, updatedAt: new Date() } })
+      .returning({ id: users.id, email: users.email, createdAt: users.createdAt, updatedAt: users.updatedAt });
     const action = row.createdAt.getTime() === row.updatedAt.getTime() ? "Created" : "Updated";
     console.log(`✓ ${action} admin ${row.email}. Sign in at /login.`);
   } finally {

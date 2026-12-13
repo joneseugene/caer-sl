@@ -84,7 +84,7 @@ PostgreSQL on Supabase, through Drizzle (`lib/db/schema.ts`, migrations in `driz
 
 - `submissions`: one row per completed section, answers as JSON. A unique index on (email hash, section) makes
   the database itself refuse a second submission.
-- `admin_users`: people who can sign in to the admin area (email, name, bcrypt password hash).
+- `users`: people who can sign in to the admin area (email, name, bcrypt password hash).
 - `password_reset_tokens`: hashed one-time reset tokens.
 
 Row level security is on for all three tables with no policies, so Supabase's public REST API can't read them. The app
