@@ -16,7 +16,7 @@ import {
   type LoginField,
   type ResetPasswordField,
 } from "../schemas";
-import { adminRepository } from "../server/admin-repository";
+import { getAdminRepository } from "../server/admin-repository";
 import { hashPassword, verifyPassword } from "../server/password";
 import { RESET_TOKEN_MINUTES, consumeResetToken, createResetToken } from "../server/password-reset";
 import { clear, hit } from "../server/rate-limit";
@@ -49,7 +49,7 @@ export async function login(
     };
   }
 
-  const admin = await adminRepository.findByEmail(email);
+  const admin = await getAdminRepository().findByEmail(email);
   const ok = admin ? await verifyPassword(password, admin.passwordHash) : false;
   if (!admin || !ok) {
     return { status: "error", message: "That email and password don't match.", values: { email } };
@@ -76,7 +76,7 @@ export async function requestPasswordReset(
   }
 
   const { email } = parsed.data;
-  const admin = await adminRepository.findByEmail(email);
+  const admin = await getAdminRepository().findByEmail(email);
   if (admin && hit(`reset:${email}`, 3, FIFTEEN_MINUTES)) {
     const token = await createResetToken(admin.id);
     const link = `${getAppUrl()}${routes.auth.resetPassword}?token=${encodeURIComponent(token)}`;
@@ -109,7 +109,7 @@ export async function resetPassword(
     return { status: "error", message: "This reset link has expired or was already used. Request a new one." };
   }
 
-  await adminRepository.updatePassword(adminId, await hashPassword(parsed.data.password));
+  await getAdminRepository().updatePassword(adminId, await hashPassword(parsed.data.password));
   await deleteAdminSession();
   redirect(`${routes.auth.login}?reset=1`);
 }

@@ -18,10 +18,14 @@ export const submissions = pgTable(
   ],
 );
 
-/** Admin password changed through "reset password" (overrides ADMIN_PASSWORD_HASH). */
-export const adminCredentials = pgTable("admin_credentials", {
-  adminId: text("admin_id").primaryKey(),
+/** People who can sign in to the admin area. Create them with `npm run db:seed`. */
+export const adminUsers = pgTable("admin_users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Stored lower-case. */
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -30,7 +34,9 @@ export const passwordResetTokens = pgTable(
   "password_reset_tokens",
   {
     tokenHash: text("token_hash").primaryKey(),
-    adminId: text("admin_id").notNull(),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("password_reset_tokens_admin_idx").on(t.adminId)],

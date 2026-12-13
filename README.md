@@ -13,12 +13,12 @@ The public website of the Centre for Academic Excellence and Research, Sierra Le
 ```bash
 npm install
 cp .env.example .env.local          # then fill it in
-npm run hash-password -- "a strong password"   # paste the output into .env.local
 npm run db:migrate   # creates the tables in Supabase (needs DIRECT_URL)
+npm run db:seed -- --email you@example.com --name "Your Name"   # creates an admin; asks for the password
 npm run dev
 ```
 
-Open http://localhost:3000. Sign in at http://localhost:3000/login with `ADMIN_EMAIL` and your password.
+Open http://localhost:3000. Sign in at http://localhost:3000/login with the email and password you gave `db:seed`.
 Password reset emails are printed in the server log until a mail provider is set up.
 
 | Command | What it does |
@@ -26,10 +26,10 @@ Password reset emails are printed in the server log until a mail provider is set
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
-| `npm run hash-password -- "…"` | Makes `ADMIN_PASSWORD_HASH` |
 | `npm run db:migrate` | Applies migrations in `drizzle/` to the database |
 | `npm run db:generate` | Writes a new migration after you change `lib/db/schema.ts` |
 | `npm run db:studio` | Browses the database |
+| `npm run db:seed -- --email … --name …` | Creates an admin, or resets an existing admin's name and password |
 
 ## How the code is organised
 
@@ -84,11 +84,11 @@ PostgreSQL on Supabase, through Drizzle (`lib/db/schema.ts`, migrations in `driz
 
 - `submissions`: one row per completed section, answers as JSON. A unique index on (email hash, section) makes
   the database itself refuse a second submission.
-- `admin_credentials`: the admin password after a reset (otherwise `ADMIN_PASSWORD_HASH` is used).
+- `admin_users`: people who can sign in to the admin area (email, name, bcrypt password hash).
 - `password_reset_tokens`: hashed one-time reset tokens.
 
 Row level security is on for all three tables with no policies, so Supabase's public REST API can't read them. The app
-connects as the database owner. Without `DATABASE_URL`, local development keeps data in memory instead.
+connects as the database owner. Without `DATABASE_URL`, local development keeps survey data in memory, and nobody can sign in to the admin area.
 
 Admins can filter responses by section, open any response, and download a section as CSV.
 
