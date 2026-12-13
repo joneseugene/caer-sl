@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { Container } from "@/components/ui";
 import { StartSurveyForm } from "@/features/survey";
 
 export const metadata: Metadata = { title: siteConfig.survey.name };
 
-export default function SurveyPage() {
+export default function SurveyPage({ searchParams }: PageProps<"/survey">) {
   const { survey } = siteConfig;
   return (
     <Container className="flex max-w-[1080px] flex-col gap-12 pb-18 pt-14">
@@ -20,7 +21,14 @@ export default function SurveyPage() {
           Tell us what happens to graduates after campus. It takes about {survey.minutes} minutes.
         </p>
       </header>
-      <StartSurveyForm />
+      <Suspense fallback={<StartSurveyForm />}>
+        <StartSurveyFormWithParams searchParams={searchParams} />
+      </Suspense>
     </Container>
   );
+}
+
+async function StartSurveyFormWithParams({ searchParams }: Pick<PageProps<"/survey">, "searchParams">) {
+  const { section } = await searchParams;
+  return <StartSurveyForm initialSection={typeof section === "string" ? section : undefined} />;
 }
