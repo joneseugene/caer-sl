@@ -24,8 +24,8 @@ function RatingRow({
           <label
             key={n}
             className={cn(
-              "flex size-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-brand-green",
-              on ? "border-brand-green bg-brand-green text-white" : "border-line bg-white hover:border-line-strong",
+              "flex size-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold",
+              on ? "border-blue bg-blue text-white" : "border-line bg-white hover:border-line-strong",
             )}
           >
             <input type="radio" name={name} value={n} checked={on} onChange={() => onChange(n)} className="sr-only" />

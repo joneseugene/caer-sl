@@ -12,7 +12,7 @@ export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-pa
     <AuthCard
       title="Choose a new password"
       footer={
-        <Link href={routes.auth.login} className="font-medium text-brand-green hover:underline">
+        <Link href={routes.auth.login} className="font-medium text-blue hover:underline">
           Back to sign in
         </Link>
       }

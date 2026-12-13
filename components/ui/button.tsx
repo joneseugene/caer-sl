@@ -6,7 +6,7 @@ type Variant = "primary" | "accent" | "outline" | "ghost";
 type Size = "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-green disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-muted";
+  "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-muted";
 
 const variants: Record<Variant, string> = {
   primary: "bg-navy text-white hover:bg-navy-deep",

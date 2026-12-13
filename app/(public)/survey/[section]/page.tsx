@@ -30,7 +30,7 @@ export default async function SurveySectionPage({ params }: PageProps<"/survey/[
           <Icon name={section.icon} size={28} />
         </span>
         <div>
-          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-brand-green">Section {section.letter}</p>
+          <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-blue">Section {section.letter}</p>
           <h1 className="font-serif text-[clamp(28px,4vw,40px)] font-semibold leading-tight">{section.title}</h1>
         </div>
       </header>

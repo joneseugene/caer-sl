@@ -11,7 +11,7 @@ export default function SurveyPage({ searchParams }: PageProps<"/survey">) {
   return (
     <Container className="flex max-w-[1080px] flex-col gap-12 pb-18 pt-14">
       <header className="flex max-w-[720px] flex-col gap-3.5">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-brand-green">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-blue">
           {survey.name} · {survey.cycle}
         </p>
         <h1 className="font-serif text-[clamp(34px,4.4vw,48px)] font-semibold leading-[1.12]">

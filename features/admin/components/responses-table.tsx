@@ -49,7 +49,7 @@ export async function ResponsesTable({ section }: { section?: string }) {
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface">
                   <td className="px-5 py-3">
-                    <Link href={routes.admin.response(r.id)} className="font-mono text-sm font-semibold text-brand-green hover:underline">
+                    <Link href={routes.admin.response(r.id)} className="font-mono text-sm font-semibold text-blue hover:underline">
                       {r.id.slice(0, 8)}
                     </Link>
                   </td>

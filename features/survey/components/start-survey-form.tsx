@@ -23,7 +23,7 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
     <form action={formAction} onSubmit={onSubmit} noValidate className="flex flex-col gap-12">
       <fieldset className="flex flex-col gap-4.5">
         <legend className="mb-4.5 text-xl font-bold">
-          <span className="text-brand-green">1.</span> Who are you?
+          <span className="text-blue">1.</span> Who are you?
         </legend>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
           {surveySections.map((s) => {
@@ -32,8 +32,8 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
               <label
                 key={s.slug}
                 className={cn(
-                  "flex min-h-21 cursor-pointer items-center gap-3.5 rounded-xl border-2 px-4.5 py-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-yellow",
-                  on ? "border-brand-green bg-green-soft" : "border-line bg-white hover:border-line-strong",
+                  "flex min-h-21 cursor-pointer items-center gap-3.5 rounded-xl border-2 px-4.5 py-4",
+                  on ? "border-blue bg-blue-soft" : "border-line bg-white hover:border-line-strong",
                 )}
               >
                 <input
@@ -47,12 +47,12 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
                   }}
                   className="sr-only"
                 />
-                <Icon name={s.icon} size={26} className="shrink-0 text-brand-green" />
+                <Icon name={s.icon} size={26} className="shrink-0 text-blue" />
                 <span className="flex flex-col">
                   <strong>{s.choice}</strong>
                   <span className="text-sm text-muted">{s.examples}</span>
                 </span>
-                {on && <Icon name="check" size={20} className="ml-auto shrink-0 text-brand-green" />}
+                {on && <Icon name="check" size={20} className="ml-auto shrink-0 text-blue" />}
               </label>
             );
           })}
@@ -63,7 +63,7 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
 
       <section aria-labelledby="begin-heading" className="flex flex-col gap-4.5">
         <h2 id="begin-heading" className="text-xl font-bold">
-          <span className="text-brand-green">2.</span> Agree and begin
+          <span className="text-blue">2.</span> Agree and begin
         </h2>
 
         {!section ? (
@@ -82,7 +82,7 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
             </div>
 
             <details className="text-[15px] text-muted">
-              <summary className="cursor-pointer py-1 font-semibold text-brand-green">
+              <summary className="cursor-pointer py-1 font-semibold text-blue">
                 Read the full consent statement
               </summary>
               <p className="mt-2.5 leading-relaxed">{consentStatement}</p>
@@ -124,7 +124,7 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
 function InfoTile({ icon, title, body }: { icon: "clipboard" | "lock"; title: string; body: string }) {
   return (
     <div className="flex flex-[1_1_260px] items-start gap-3 rounded-lg bg-surface px-4 py-3.5 text-[15px]">
-      <Icon name={icon} size={22} className="mt-0.5 shrink-0 text-brand-green" />
+      <Icon name={icon} size={22} className="mt-0.5 shrink-0 text-blue" />
       <span>
         <strong className="block">{title}</strong>
         {body}

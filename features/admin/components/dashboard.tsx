@@ -24,7 +24,7 @@ export async function Dashboard() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
         {rows.map((r) => (
           <Card key={r.slug} className="flex items-center gap-4 p-5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-green">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface text-blue">
               <Icon name={r.icon} />
             </span>
             <div className="min-w-0">

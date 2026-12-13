@@ -24,7 +24,7 @@ export function Field({ label, name, error, hint, id, className, ...props }: Fie
         aria-invalid={error ? true : undefined}
         aria-describedby={cn(hintId, errorId) || undefined}
         className={cn(
-          "h-12 rounded-md border bg-white px-3.5 text-base text-navy placeholder:text-muted/70 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-brand-green",
+          "h-12 rounded-md border bg-white px-3.5 text-base text-navy placeholder:text-muted/70",
           error ? "border-danger" : "border-line-input",
         )}
         {...props}

@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
-/* CAER-SL design tokens. Flat, no shadows; yellow is the accent. */
+/* CAER-SL design tokens. Flat, no shadows; yellow and blue are the accents. */
 @theme inline {
   --color-navy: #14233c;
   --color-navy-deep: #0e1a2e;
   --color-yellow: #f5c518;
   --color-yellow-strong: #e6b800;
   --color-yellow-soft: #fdf3c4;
-  --color-brand-green: #1f6f5c;
-  --color-green-soft: #eef5f2;
+  --color-blue: #1d4ed8;
+  --color-blue-soft: #eef3ff;
+  --color-green-soft: #eef5f2; /* success messages only */
   --color-muted: #4a5a70;
   --color-line: #e3e8ee;
   --color-line-strong: #c9d2dd;
@@ -28,4 +29,13 @@ html {
 body {
   background: #ffffff;
   color: var(--color-navy);
+}
+
+/* No focus outline on form inputs. Buttons and links keep theirs. */
+@layer base {
+  input,
+  textarea,
+  select {
+    outline: none;
+  }
 }
