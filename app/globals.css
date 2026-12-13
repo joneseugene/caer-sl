@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* CAER-SL design tokens. Flat, no shadows; yellow is the accent. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-navy: #14233c;
+  --color-navy-deep: #0e1a2e;
+  --color-yellow: #f5c518;
+  --color-yellow-strong: #e6b800;
+  --color-yellow-soft: #fdf3c4;
+  --color-brand-green: #1f6f5c;
+  --color-green-soft: #eef5f2;
+  --color-muted: #4a5a70;
+  --color-line: #e3e8ee;
+  --color-line-strong: #c9d2dd;
+  --color-line-input: #9aa8b9;
+  --color-surface: #f4f6f8;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-source-serif);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: var(--color-navy);
 }
