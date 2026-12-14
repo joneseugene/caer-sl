@@ -8,20 +8,20 @@ import { toFieldErrors, type FormState } from "@/lib/form";
  * Validates a form in the browser with the same Zod schema the server action uses,
  * so people see mistakes before submitting. The server still validates again.
  *
- * Returns the errors to show (browser errors first, then the server's), an onSubmit
- * handler that blocks invalid submits, and clearError for onChange.
+ * Returns the errors to show (from the latest check, in the browser or on the server),
+ * an onSubmit handler that blocks invalid submits, and clearError for onChange.
  */
 export function useFormValidation<TField extends string>(
   schema: z.ZodType,
   serverState: FormState<TField>,
 ) {
-  const [clientErrors, setClientErrors] = useState<Partial<Record<TField, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<TField, string>>>(serverState.fieldErrors ?? {});
   const [seenServerState, setSeenServerState] = useState(serverState);
 
-  // A new server response replaces stale browser errors.
+  // A new server response replaces the errors shown before it.
   if (seenServerState !== serverState) {
     setSeenServerState(serverState);
-    setClientErrors({});
+    setErrors(serverState.fieldErrors ?? {});
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -29,23 +29,18 @@ export function useFormValidation<TField extends string>(
     const result = schema.safeParse(data);
     if (!result.success) {
       event.preventDefault();
-      const errors = toFieldErrors<TField>(result.error);
-      setClientErrors(errors);
-      const first = Object.keys(errors)[0];
+      const found = toFieldErrors<TField>(result.error);
+      setErrors(found);
+      const first = Object.keys(found)[0];
       if (first) event.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     } else {
-      setClientErrors({});
+      setErrors({});
     }
   }
 
   function clearError(field: TField) {
-    setClientErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
   }
-
-  const errors: Partial<Record<TField, string>> = {
-    ...serverState.fieldErrors,
-    ...Object.fromEntries(Object.entries(clientErrors).filter(([, v]) => v)),
-  };
 
   return { errors, onSubmit, clearError };
 }

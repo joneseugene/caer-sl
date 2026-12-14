@@ -54,7 +54,7 @@ export async function submitSection(_prev: SubmitSectionState, formData: FormDat
     await getSubmissionRepository(await getSurvey(survey.id)).create({ section: section.slug, emailHash: session.emailHash, agreementId: session.agreementId ?? null, answers: result.data });
   } catch (error) {
     if (error instanceof DuplicateSubmissionError) {
-      return { status: "error", code: "duplicate", message: `This email has already completed the ${section.title} section. Thank you for taking part.` };
+      return { status: "error", code: "duplicate", message: `This email has already completed the ${section.title} section. You can still use it for another section.` };
     }
     throw error;
   }

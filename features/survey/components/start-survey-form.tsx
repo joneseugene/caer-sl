@@ -58,6 +58,8 @@ function StartForm({ sections, consent, versions, initialSection = "" }: StartSu
                   onChange={() => {
                     setPicked(s.slug);
                     clearError("section");
+                    // An email is only used up for one section, so that error may not hold for this one.
+                    clearError("email");
                   }}
                   className="sr-only"
                 />
@@ -72,7 +74,7 @@ function StartForm({ sections, consent, versions, initialSection = "" }: StartSu
           })}
         </div>
         <FieldError message={errors.section} />
-        <p className="text-sm text-muted">More than one? Complete each one separately.</p>
+        <p className="text-sm text-muted">More than one? Complete each one separately, with the same email if you like.</p>
       </fieldset>
 
       <section aria-labelledby="begin-heading" className="flex flex-col gap-4.5">
@@ -133,7 +135,7 @@ function StartForm({ sections, consent, versions, initialSection = "" }: StartSu
                 placeholder="name@example.com"
                 defaultValue={state.values?.email}
                 error={errors.email}
-                hint="Makes sure each email answers once. Never published, and kept with your answers only if you agree to be contacted."
+                hint="Each email can answer each section once. Never published, and kept with your answers only if you agree to be contacted."
                 onChange={() => clearError("email")}
               />
               <Button type="submit" size="lg" disabled={pending} className="mt-7.5">
