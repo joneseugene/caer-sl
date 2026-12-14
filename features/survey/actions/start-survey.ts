@@ -45,7 +45,7 @@ export async function startSurvey(
     return {
       status: "error",
       fieldErrors: {
-        email: `This email has already completed the ${section.title} section. Thank you for taking part.`,
+        email: `This email has already completed the ${section.title} section. You can still use it for another section.`,
       },
       values,
     };

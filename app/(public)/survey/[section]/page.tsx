@@ -63,7 +63,7 @@ async function SectionGate({ section }: { section: SurveySection }) {
     return (
       <Card className="flex flex-col items-start gap-3">
         <p className="font-semibold">Before you start, please confirm your agreement and email.</p>
-        <p className="text-muted">It takes a few seconds and makes sure each person answers once.</p>
+        <p className="text-muted">It takes a few seconds and makes sure each person answers this section once.</p>
         <ButtonLink href={routes.surveyStart(section.slug)}>Continue</ButtonLink>
       </Card>
     );
