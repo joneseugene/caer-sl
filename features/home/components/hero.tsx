@@ -6,28 +6,26 @@ import { routes } from "@/config/routes";
 import { ButtonLink, Container, Icon } from "@/components/ui";
 import { describeSchedule, nextSurvey, surveyStatus, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
 import { listSurveys } from "@/features/survey/server/survey";
+import { HeroArt } from "./audience-art";
 
 export function Hero() {
   return (
-    <Container className="flex flex-wrap items-center gap-14 py-20 md:py-24">
-      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+    <Container className="grid items-center gap-10 py-12 md:py-18 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
+      <div className="flex min-w-0 flex-col gap-5">
         <p className="text-sm font-semibold text-muted">{siteConfig.fullName}</p>
-        <h1 className="font-serif text-[clamp(38px,5vw,60px)] font-semibold leading-[1.08]">
-          Better evidence for{" "}
-          <span className="bg-[linear-gradient(transparent_62%,var(--color-yellow)_62%)]">
-            Sierra Leone&apos;s universities
-          </span>
+        <h1 className="text-balance font-serif text-[clamp(36px,5.2vw,60px)] font-semibold leading-[1.08]">
+          Find out which universities{" "}
+          <span className="box-decoration-clone bg-[linear-gradient(transparent_62%,var(--color-yellow)_62%)]">deliver for you</span>
         </h1>
-        <p className="max-w-[560px] text-[19px] text-muted">
-          We measure what matters in higher education, so students, universities and employers
-          can make better choices.
+        <p className="max-w-[520px] text-[clamp(17px,2vw,19px)] text-muted">
+          We&apos;re building Sierra Leone&apos;s own university ranking: fair, open and based on facts.
         </p>
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href="#work" size="lg">
-            See what we do
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href="#for-you" size="lg">
+            What&apos;s in it for you
           </ButtonLink>
-          <ButtonLink href="#contact" size="lg" variant="outline">
-            Contact us
+          <ButtonLink href="#ranking" size="lg" variant="outline">
+            How we rank
           </ButtonLink>
         </div>
       </div>
@@ -72,15 +70,18 @@ function SurveyCardLink({ tag, title = "Our surveys", text, note, action = "Take
   return (
     <Link
       href={routes.survey}
-      className="group flex min-h-64 flex-[1_1_320px] flex-col gap-3.5 rounded-2xl bg-yellow p-8 text-navy hover:bg-yellow-strong"
+      className="group flex min-w-0 flex-col overflow-hidden sm:max-lg:flex-row rounded-2xl bg-yellow text-navy transition-colors hover:bg-yellow-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
     >
-      {tag && <span className="self-start rounded bg-navy px-2.5 py-1 text-xs font-bold text-yellow">{tag}</span>}
-      <span className="font-serif text-[28px] font-semibold leading-tight">{title}</span>
-      {text && <span className="text-base">{text}</span>}
-      {note && <span className="text-sm font-semibold">{note}</span>}
-      <span className="mt-auto flex items-center gap-2 pt-1.5 font-bold">
-        {action}
-        <Icon name="arrowRight" size={20} className="transition-transform group-hover:translate-x-1" />
+      <HeroArt className="h-40 w-full sm:max-lg:h-auto sm:max-lg:w-2/5" />
+      <span className="flex min-h-52 min-w-0 flex-col gap-3 p-6 sm:p-7 sm:max-lg:min-h-60 sm:max-lg:flex-1">
+        {tag && <span className="self-start rounded bg-navy px-2.5 py-1 text-xs font-bold text-yellow">{tag}</span>}
+        <span className="font-serif text-[clamp(24px,3vw,28px)] font-semibold leading-tight">{title}</span>
+        {text && <span className="text-base">{text}</span>}
+        {note && <span className="text-sm font-semibold">{note}</span>}
+        <span className="mt-auto flex items-center gap-2 pt-1.5 font-bold">
+          {action}
+          <Icon name="arrowRight" size={20} className="transition-transform group-hover:translate-x-1" />
+        </span>
       </span>
     </Link>
   );

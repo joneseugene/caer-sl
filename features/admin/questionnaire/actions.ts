@@ -64,6 +64,10 @@ export async function setQuestionActiveAction(slug: string, key: string, active:
   return run(() => questions.setQuestionActive(slug, key, active === true));
 }
 
+export async function setQuestionRequiredAction(slug: string, key: string, required: boolean) {
+  return run(() => questions.setQuestionRequired(slug, key, required === true));
+}
+
 export async function moveQuestionAction(slug: string, key: string, direction: "up" | "down") {
   return run(() => questions.moveQuestion(slug, key, step(direction)));
 }

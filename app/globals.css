@@ -68,6 +68,13 @@ dialog::backdrop {
   }
 }
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
 @keyframes dialog-in {
   from {
     opacity: 0;

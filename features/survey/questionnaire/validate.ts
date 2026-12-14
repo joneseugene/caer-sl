@@ -14,8 +14,8 @@ import {
 /**
  * Validates and cleans answers against the section's question definitions.
  * Runs in the browser (per part, before moving on) and on the server (all parts,
- * before saving). Every question may be skipped, as the consent statement says;
- * what is answered must be well formed.
+ * before saving). A question may be skipped unless it is required and shown:
+ * a hidden follow-up never holds anyone up. What is answered must be well formed.
  */
 export type ValidationResult = {
   ok: boolean;
@@ -61,10 +61,32 @@ export function validateAnswers(
   const questions = partIndexes.flatMap((i) => section.parts[i]?.questions ?? []);
   for (const q of questions) {
     if (!visible.has(q)) continue;
-    const error = validateQuestion(q, input, data);
+    const error = validateQuestion(q, input, data) ?? (q.required ? findGap(q, data) : undefined);
     if (error) errors[q.id] = error;
   }
   return { ok: Object.keys(errors).length === 0, errors, data };
+}
+
+/** What a required question still needs, judged on the cleaned answer. */
+function findGap(q: Question, data: Answers): string | undefined {
+  const answer = data[q.id];
+  if (q.type === "ratingGrid") {
+    const missing = q.options.find((o) => !(answer as Record<string, string> | undefined)?.[o.value]);
+    return missing && `This is required. Rate “${missing.label}”.`;
+  }
+  if (answer !== undefined) return;
+  switch (q.type) {
+    case "text":
+      return "This is required. Write an answer.";
+    case "number":
+      return "This is required. Enter a number.";
+    case "multi":
+      return "This is required. Choose at least one.";
+    case "table":
+      return "This is required. Fill in at least one row.";
+    default:
+      return "This is required. Choose an answer.";
+  }
 }
 
 function validateQuestion(q: Question, input: Answers, out: Answers): string | undefined {
@@ -79,6 +101,9 @@ function validateQuestion(q: Question, input: Answers, out: Answers): string | u
       if (text.length > max) return `Keep this under ${max} characters.`;
       if (q.inputType === "email" && !emailFormat.safeParse(text).success) return "Enter a valid email address.";
       if (q.inputType === "url" && !urlFormat.safeParse(text).success) return "Enter a full link starting with https://";
+      if (q.inputType === "contact" && !emailFormat.safeParse(text).success && !phoneFormat.test(text)) {
+        return "Enter a phone number, like +232 76 123 456, or an email address.";
+      }
       if (q.inputType === "tel" && !phoneFormat.test(text)) return "Enter a phone number, like +232 76 123 456.";
       out[q.id] = text;
       return;
@@ -178,7 +203,8 @@ function validateTable(q: TableQuestion, value: unknown, out: Answers): string |
       const cell = (row as Record<string, unknown>)[col.id];
       if (isBlank(cell)) continue;
       if (typeof cell !== "string") return `${rowName}: check "${col.label}".`;
-      if (col.type === "text") {
+      if (col.type === "university" && cell.trim() === OTHER) return `${rowName}: write the name of the university.`;
+      if (col.type === "text" || col.type === "university") {
         if (cell.trim().length > TEXT_MAX) return `${rowName}: "${col.label}" is too long.`;
         clean[col.id] = cell.trim();
       } else if (col.type === "rating") {

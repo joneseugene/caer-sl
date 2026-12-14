@@ -1,17 +1,5 @@
-import { allQuestions, OTHER, type Question, type SurveySection } from "./index";
-
-export const ratingValues = ["1", "2", "3", "4", "5"];
-
-/** Question types another question can depend on. */
-export const canDecide = (q: Question) => q.type === "single" || q.type === "multi" || q.type === "rating";
-
-/** The answers a condition can wait for, with the words people see. */
-export function conditionChoices(q: Question): { value: string; label: string }[] {
-  if (q.type === "rating") return ratingValues.map((value) => ({ value, label: value }));
-  if (q.type !== "single" && q.type !== "multi") return [];
-  const offered = q.options.filter((o) => o.active).map(({ value, label }) => ({ value, label }));
-  return q.other ? [...offered, { value: OTHER, label: OTHER }] : offered;
-}
+import { conditionChoices, needsNumber, testsFor } from "./conditions";
+import { allQuestions, type Question, type SurveySection } from "./index";
 
 const name = (q: Question) => `${q.number} (“${q.label.length > 60 ? `${q.label.slice(0, 57)}…` : q.label}”)`;
 
@@ -29,15 +17,22 @@ export function findProblem(section: SurveySection): string | null {
       if (!parent) return `${name(q)} depends on a question that isn't in this section.`;
       if (parent.order >= order) return `${name(q)} depends on ${name(parent.q)}, so it has to come after it.`;
       if (q.active) {
-        if (!canDecide(parent.q)) return `${name(q)} depends on ${name(parent.q)}, so that has to be a choice or rating question.`;
+        const { test = "oneOf", anyOf } = q.showIf;
+        if (!testsFor(parent.q).includes(test)) return `${name(q)} depends on the kind of answer ${name(parent.q)} had. Change that condition first.`;
+        if (needsNumber(test) && !/^-?\d+(\.\d+)?$/.test(anyOf[0] ?? "")) return `Enter the number that decides whether ${name(q)} is shown.`;
+        if (test === "oneOf" && anyOf.length === 0) return `Choose which answers show ${name(q)}.`;
         const possible = conditionChoices(parent.q).map((c) => c.value);
-        if (q.showIf.anyOf.length === 0) return `Choose which answers show ${name(q)}.`;
-        const missing = q.showIf.anyOf.find((v) => !possible.includes(v));
+        const missing = test === "oneOf" ? anyOf.find((v) => !possible.includes(v)) : undefined;
         if (missing !== undefined) {
           const label = "options" in parent.q ? (parent.q.options.find((o) => o.value === missing)?.label ?? missing) : missing;
           return `${name(q)} is shown when ${parent.q.number} is “${label}”. Change that condition before removing the option.`;
         }
       }
+    }
+    if (q.unlessAnswered) {
+      const earlier = byId.get(q.unlessAnswered);
+      if (!earlier) return `${name(q)} is skipped because of a question that isn't in this section.`;
+      if (earlier.order >= order) return `${name(q)} is skipped when ${name(earlier.q)} is answered, so it has to come after it.`;
     }
     if (q.active && q.type === "number" && q.atMost) {
       const limit = byId.get(q.atMost.question)?.q;

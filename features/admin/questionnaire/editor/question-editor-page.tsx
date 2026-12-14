@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { routes } from "@/config/routes";
 import { allQuestions, type SurveySection } from "@/features/survey/questionnaire";
+import { listUniversityOptions } from "@/features/survey/server/survey";
 import { readParam, type RawParams } from "@/lib/list-params";
 import { PageHeader } from "../../shared/page-header";
 import { newDraft, questionToDraft } from "../draft";
@@ -35,6 +36,7 @@ export async function EditQuestionPage({ params }: { params: Promise<{ section: 
         questionKey={key}
         initial={questionToDraft(question, placeOf(section, key))}
         answers={answers[key] ?? 0}
+        universities={await listUniversityOptions()}
       />
     </>
   );
@@ -69,7 +71,7 @@ export async function NewQuestionPage({ params, searchParams }: NewQuestionPageP
     <>
       <BackLink href={routes.admin.section(slug)}>{section.title}</BackLink>
       <PageHeader title="Add a question" description={copied ? `A copy of ${copied.number}` : undefined} />
-      <QuestionEditor section={section} questionKey={null} initial={initial} answers={0} />
+      <QuestionEditor section={section} questionKey={null} initial={initial} answers={0} universities={await listUniversityOptions()} />
     </>
   );
 }

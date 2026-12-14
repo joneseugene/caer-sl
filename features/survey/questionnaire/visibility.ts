@@ -1,25 +1,29 @@
+import { conditionMet, isAnswered } from "./conditions";
 import { allQuestions, choiceValues } from "./index";
 import type { Answers, Question, SurveySection } from "./types";
-
-function conditionMet(q: Question, answers: Answers): boolean {
-  if (!q.showIf) return true;
-  const value = answers[q.showIf.question];
-  const given = Array.isArray(value) ? value : [value];
-  return given.some((v) => typeof v === "string" && q.showIf!.anyOf.includes(v));
-}
 
 /**
  * The questions to show, given the answers so far. A follow-up is shown only
  * while the question it depends on is shown too, so a chain of follow-ups
- * closes together. Questions always come after the one they depend on.
+ * closes together. Questions always come after the one they depend on. A
+ * question that was already answered elsewhere in the section is left out.
  */
 export function visibleQuestions(section: Pick<SurveySection, "parts">, answers: Answers): Question[] {
-  const shown = new Set<string>();
+  const shown = new Map<string, Question>();
   return allQuestions(section).filter((q) => {
-    const visible = !q.showIf || (shown.has(q.showIf.question) && conditionMet(q, answers));
-    if (visible) shown.add(q.id);
+    const parent = q.showIf && shown.get(q.showIf.question);
+    const known = q.unlessAnswered !== undefined && shown.has(q.unlessAnswered) && isAnswered(answers[q.unlessAnswered]);
+    const visible = !known && (!q.showIf || (parent !== undefined && conditionMet(q.showIf, parent, answers)));
+    if (visible) shown.set(q.id, q);
     return visible;
   });
+}
+
+/** Fills in what is known already. Something typed, or a box someone emptied, is left alone. */
+export function withPrefill(section: Pick<SurveySection, "parts">, answers: Answers, email?: string): Answers {
+  if (!email) return answers;
+  const blank = visibleQuestions(section, answers).filter((q) => q.type === "text" && q.prefill === "email" && answers[q.id] === undefined);
+  return blank.length ? { ...answers, ...Object.fromEntries(blank.map((q) => [q.id, email])) } : answers;
 }
 
 /**

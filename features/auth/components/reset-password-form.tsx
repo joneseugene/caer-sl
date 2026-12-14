@@ -29,6 +29,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <input type="hidden" name="token" value={token} />
       <Field
         label="New password"
+        required
         name="password"
         type="password"
         autoComplete="new-password"
@@ -38,6 +39,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       />
       <Field
         label="Confirm new password"
+        required
         name="confirmPassword"
         type="password"
         autoComplete="new-password"

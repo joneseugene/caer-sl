@@ -56,6 +56,9 @@ function addQuestion(rows: SurveyRows, question: SeedQuestion, partId: string, p
     config: type === "table" && !fixedRows ? { ...config, openRows: true } : config,
     role: roles[id] ?? null,
     showIfQuestion: showIf?.question ?? null,
+    showIfTest: showIf?.test ?? null,
+    // Admins choose which questions can't be skipped.
+    required: false,
     showIfValues: showIf ? [...showIf.anyOf] : null,
     position,
     active: true,

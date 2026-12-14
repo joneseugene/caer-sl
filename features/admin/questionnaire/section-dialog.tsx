@@ -53,6 +53,7 @@ export function SectionDialog({ section, surveyId, nextLetter = "" }: SectionDia
   }
 
   const field = (name: SectionField) => ({
+    required: true,
     value: values?.[name] ?? "",
     error: problem?.errors?.[name],
     onChange: (e: { target: { value: string } }) => setValues((v) => v && { ...v, [name]: e.target.value }),

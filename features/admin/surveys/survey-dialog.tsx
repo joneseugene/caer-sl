@@ -64,6 +64,7 @@ export function SurveyDialog({ survey, surveys = [] }: SurveyDialogProps) {
   }
 
   const field = (name: SurveyField) => ({
+    required: name !== "startsAt" && name !== "endsAt",
     value: values?.[name] ?? "",
     error: problem?.errors?.[name],
     onChange: (e: { target: { value: string } }) => setValues((v) => v && { ...v, [name]: e.target.value }),

@@ -9,6 +9,8 @@ export const routes = {
   surveySection: (slug: string) => `/survey/${slug}`,
   surveyThankYou: (slug: string) => `/survey/${slug}/thank-you`,
   surveyStart: (slug?: string) => (slug ? `/survey?section=${slug}` : "/survey"),
+  /** `version` changes with the picture, so browsers can keep it for good. */
+  partnerLogo: (id: string, version: number) => `/partners/${id}/logo?v=${version}`,
   auth: {
     login: "/login",
     forgotPassword: "/forgot-password",
@@ -22,6 +24,8 @@ export const routes = {
     exportCsv: "/admin/responses/export",
     surveys: "/admin/surveys",
     users: "/admin/users",
+    universities: "/admin/universities",
+    partners: "/admin/partners",
     questionnaire: "/admin/questionnaire",
     section: (slug: string) => `/admin/questionnaire/${slug}`,
     sectionPreview: (slug: string) => `/admin/questionnaire/${slug}/preview`,

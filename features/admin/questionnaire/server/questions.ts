@@ -10,7 +10,7 @@ import {
   type TableColumn,
 } from "@/features/survey/questionnaire";
 import { dependentsOf } from "@/features/survey/questionnaire/rules";
-import { buildConfig, usesOptions, type QuestionDraft } from "../draft";
+import { buildCondition, buildConfig, usesOptions, type QuestionDraft } from "../draft";
 import { changeSection, RuleError, type Transaction } from "./change-section";
 import { requirePart } from "./sections";
 
@@ -50,6 +50,11 @@ export async function saveQuestion(slug: string, key: string | null, draft: Ques
           type: "People have answered this question, so its type can't change. Deactivate it and add a new one.",
         });
       }
+      if (existing.type === "single" && Boolean(existing.list) !== draft.settings.universities) {
+        throw new RuleError("Check the marked fields.", {
+          "settings.universities": "People have answered this question, so this can't change. Deactivate it and add a new one.",
+        });
+      }
       if (existing.type === "table") {
         if (Boolean(existing.openRows) !== draft.settings.openRows) {
           throw new RuleError("Check the marked fields.", {
@@ -68,8 +73,8 @@ export async function saveQuestion(slug: string, key: string | null, draft: Ques
       help: draft.help || null,
       config,
       role: draft.role || null,
-      showIfQuestion: draft.showIfQuestion || null,
-      showIfValues: draft.showIfQuestion ? draft.showIfValues : null,
+      ...buildCondition(draft),
+      required: draft.required,
       active: draft.active,
       updatedAt: new Date(),
     };
@@ -88,7 +93,7 @@ export async function saveQuestion(slug: string, key: string | null, draft: Ques
 /** Columns that hold answers are retired rather than lost. */
 function keepAnsweredColumns(next: TableColumn[], before: readonly TableColumn[]): TableColumn[] {
   const gone = before.filter((c) => c.id !== "row" && !next.some((n) => n.id === c.id));
-  return [...next, ...gone.map((c) => ({ ...c, retired: true }))];
+  return [...next, ...gone.map((c) => ({ ...c, options: undefined, retired: true }))];
 }
 
 /**
@@ -154,6 +159,13 @@ export async function setQuestionActive(slug: string, key: string, active: boole
   await changeSection(slug, async (tx, section) => {
     requireQuestion(section, key);
     await tx.update(questions).set({ active, updatedAt: new Date() }).where(eq(questions.key, key));
+  });
+}
+
+export async function setQuestionRequired(slug: string, key: string, required: boolean) {
+  await changeSection(slug, async (tx, section) => {
+    requireQuestion(section, key);
+    await tx.update(questions).set({ required, updatedAt: new Date() }).where(eq(questions.key, key));
   });
 }
 

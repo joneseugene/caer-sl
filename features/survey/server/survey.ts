@@ -1,17 +1,18 @@
 import "server-only";
-import { desc, eq, getTableColumns, inArray } from "drizzle-orm";
+import { desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import { connection } from "next/server";
 import { getDb, schema, type Database } from "@/lib/db/client";
-import { openSurvey, type Survey, type SurveySection } from "../questionnaire";
+import { openSurvey, type Option, type Survey, type SurveySection } from "../questionnaire";
 import { assembleSurvey, type SurveyRows } from "../questionnaire/assemble";
 import { surveyStatus, type SurveyInfo } from "../questionnaire/schedule";
 import { seedRows } from "../seed/rows";
 import { seedSurvey } from "../seed/survey";
+import { seedUniversities } from "../seed/universities";
 
 type Reader = Pick<Database, "select">;
 
-const { surveys, surveySections: sections, surveyParts: parts, surveyQuestions: questions, surveyOptions: options } = schema;
+const { surveys, surveySections: sections, surveyParts: parts, surveyQuestions: questions, surveyOptions: options, universities } = schema;
 
 /** The rows of one survey's questionnaire. */
 export async function readSurveyRows(db: Reader, surveyId: string): Promise<SurveyRows> {
@@ -27,7 +28,24 @@ export async function readSurveyRows(db: Reader, surveyId: string): Promise<Surv
   return { sections: sectionRows, parts: partRows, questions: questionRows, options: optionRows };
 }
 
-export const readSurvey = async (db: Reader, surveyId: string) => assembleSurvey(await readSurveyRows(db, surveyId));
+const toOption = ({ value, name, active }: Pick<typeof universities.$inferSelect, "value" | "name" | "active">): Option => ({ value, label: name, active });
+
+/** Every university in the list, A to Z, including the hidden ones. */
+async function readUniversities(db: Reader): Promise<Option[]> {
+  const rows = await db.select().from(universities).orderBy(sql`lower(${universities.name})`);
+  return rows.map(toOption);
+}
+
+export const listUniversityOptions = cache(async (): Promise<Option[]> => {
+  await connection();
+  const db = getDb();
+  return db ? readUniversities(db) : seedUniversities.map((name) => toOption({ value: name, name, active: true }));
+});
+
+export async function readSurvey(db: Reader, surveyId: string) {
+  const [rows, list] = await Promise.all([readSurveyRows(db, surveyId), readUniversities(db)]);
+  return assembleSurvey(rows, list);
+}
 
 const { createdAt, ...infoColumns } = getTableColumns(surveys);
 
@@ -47,7 +65,7 @@ export const listSurveys = cache(async (): Promise<SurveyInfo[]> => {
 export const getSurvey = cache(async (surveyId: string): Promise<Survey> => {
   await connection();
   const db = getDb();
-  return db ? readSurvey(db, surveyId) : assembleSurvey(seedRows());
+  return db ? readSurvey(db, surveyId) : assembleSurvey(seedRows(), await listUniversityOptions());
 });
 
 /** The survey a section belongs to. */

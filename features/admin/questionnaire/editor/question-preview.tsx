@@ -3,21 +3,23 @@
 import { useState } from "react";
 import { Card } from "@/components/ui";
 import { QuestionField } from "@/features/survey/components/questions/question-field";
-import { allQuestions, optionLabel, type Answers, type SurveySection } from "@/features/survey/questionnaire";
+import { allQuestions, type Answers, type Option, type SurveySection } from "@/features/survey/questionnaire";
+import { describeCondition } from "@/features/survey/questionnaire/conditions";
 import { validateAnswers } from "@/features/survey/questionnaire/validate";
 import { fitAnswers } from "@/features/survey/questionnaire/visibility";
-import { draftToQuestion, type QuestionDraft } from "../draft";
+import { checkCondition, draftToQuestion, type QuestionDraft } from "../draft";
 
-type QuestionPreviewProps = { draft: QuestionDraft; section: SurveySection; questionKey: string | null };
+type QuestionPreviewProps = { draft: QuestionDraft; section: SurveySection; questionKey: string | null; universities: readonly Option[] };
 
 /** The question exactly as the survey draws it. It can be filled in to try its rules. */
-export function QuestionPreview({ draft, section, questionKey }: QuestionPreviewProps) {
+export function QuestionPreview({ draft, section, questionKey, universities }: QuestionPreviewProps) {
   const [given, setAnswers] = useState<Answers>({});
   const id = `preview-${questionKey ?? "new"}`;
-  const question = draftToQuestion(id, draft);
+  const question = draftToQuestion(id, draft, universities);
   const form = { parts: [{ id: "preview", title: "", questions: [question] }] };
   const answers = fitAnswers(form, given);
-  const parent = draft.showIfQuestion ? allQuestions(section).find((q) => q.id === draft.showIfQuestion) : undefined;
+  const questions = allQuestions(section);
+  const parent = draft.showIfQuestion ? questions.find((q) => q.id === draft.showIfQuestion) : undefined;
 
   return (
     <aside aria-label="Preview" className="min-w-0 xl:sticky xl:top-20">
@@ -26,8 +28,8 @@ export function QuestionPreview({ draft, section, questionKey }: QuestionPreview
           <h2 className="text-base font-semibold">Preview</h2>
           <p className="text-[13px] text-muted">
             {parent &&
-              draft.showIfValues.length > 0 &&
-              `Shown when ${parent.number} is ${draft.showIfValues.map((v) => optionLabel(parent, v)).join(" or ")}. `}
+              checkCondition(draft) &&
+              `Shown when ${describeCondition({ question: parent.id, test: draft.showIfTest, anyOf: draft.showIfValues }, parent, questions)}. `}
             Try it out; nothing is saved.
           </p>
         </div>
@@ -35,7 +37,8 @@ export function QuestionPreview({ draft, section, questionKey }: QuestionPreview
           <QuestionField
             question={question}
             answers={answers}
-            error={validateAnswers(form, answers).errors[id]}
+            // An untouched required question isn't a mistake yet.
+            error={id in given ? validateAnswers(form, answers).errors[id] : undefined}
             onChange={(key, value) => setAnswers((a) => ({ ...a, [key]: value }))}
           />
         </div>

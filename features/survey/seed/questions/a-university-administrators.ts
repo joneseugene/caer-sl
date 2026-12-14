@@ -1,13 +1,15 @@
 import { maleFemaleTotal, regions, yesNo, yesNoPlanned, yesPartlyNo } from "../options";
 import type { SeedSection } from "../types";
 
+const ifTracerStudy = { question: "A13", anyOf: ["Formal tracer study"] };
+
 export const sectionA: SeedSection = {
   section: "university-administrators",
   parts: [
     {
       title: "About your institution",
       questions: [
-        { id: "A1", type: "text", label: "Name of institution" },
+        { id: "A1", type: "single", list: "universities", other: true, label: "Name of institution" },
         {
           id: "A2", type: "single", label: "What type of institution is it?", other: true,
           options: ["Public university", "Private university", "Faith based university", "University college"],
@@ -67,7 +69,7 @@ export const sectionA: SeedSection = {
           ],
         },
         {
-          id: "A12_zero", type: "text", multiline: true,
+          id: "A12_zero", type: "text", multiline: true, showIf: { question: "A12_T1", test: "anyZero", anyOf: [] },
           label: "If a faculty recorded zero graduates traced or in work, what makes tracing difficult for it?",
         },
         {
@@ -96,13 +98,13 @@ export const sectionA: SeedSection = {
           ],
           exclusive: ["We do not track graduates"],
         },
-        { id: "A14_year", type: "number", label: "In what year was your most recent tracer study carried out?", min: 1950, max: 2100, help: "Leave blank if no study has been done." },
-        { id: "A14_rate", type: "number", label: "What percentage of the cohort responded to it?", min: 0, max: 100, decimal: true, unit: "%" },
+        { id: "A14_year", type: "number", label: "In what year was your most recent tracer study carried out?", min: 1950, max: 2100, showIf: ifTracerStudy },
+        { id: "A14_rate", type: "number", label: "What percentage of the cohort responded to it?", min: 0, max: 100, decimal: true, unit: "%", showIf: ifTracerStudy },
         {
           id: "A15", type: "single", label: "How often does the institution collect graduate employment information?",
           options: ["Every year", "Every two years", "Less often than every two years", "Never"],
         },
-        { id: "A15_link", type: "text", inputType: "url", label: "Link to your study or survey, if any", placeholder: "https://" },
+        { id: "A15_link", type: "text", inputType: "url", label: "Link to your study or survey, if any", placeholder: "https://", showIf: { question: "A15", anyOf: ["Every year", "Every two years", "Less often than every two years"] } },
         {
           id: "A16", type: "single", label: "From your records, how long does the typical graduate take to get a first job?",
           options: ["Less than 3 months", "3 to 6 months", "7 to 12 months", "More than 12 months", "Records are not available"],
@@ -139,7 +141,7 @@ export const sectionA: SeedSection = {
           showIf: { question: "A19", anyOf: ["Yes, in all programmes", "Yes, in some programmes"] },
         },
         { id: "A20_count", type: "number", label: "How many written partnership agreements (such as MoUs) does the institution have with employers?", min: 0 },
-        { id: "A20_list", type: "text", multiline: true, label: "Please list the main ones." },
+        { id: "A20_list", type: "text", multiline: true, label: "Please list the main ones.", showIf: { question: "A20_count", test: "more", anyOf: ["0"] } },
         { id: "A21", type: "single", label: "Does the institution consult employers on its curriculum, for example through an advisory board?", options: yesNo, inline: true },
         { id: "A21_year", type: "number", label: "In what year were the programmes last reviewed?", min: 1950, max: 2100 },
         {

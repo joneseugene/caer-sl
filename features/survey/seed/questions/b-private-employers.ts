@@ -46,7 +46,7 @@ export const sectionB: SeedSection = {
           rows: ["Permanent", "Fixed term contract", "Internship or trainee programme", "Casual or temporary"],
         },
         {
-          id: "B13", type: "table", label: "Which universities did you hire the most graduates from in the last 12 months, and how ready for work were they?",
+          id: "B13", showIf: { question: "B12", test: "more", anyOf: ["0"] }, type: "table", label: "Which universities did you hire the most graduates from in the last 12 months, and how ready for work were they?",
           help: "Job readiness: 1 = Very poor, 5 = Very good.", rowHeader: "Institution", maxRows: 10, columns: universityReadiness,
         },
         {
@@ -83,12 +83,11 @@ export const sectionB: SeedSection = {
           ],
         },
         {
-          id: "B20", type: "multi", label: "If you did not hire any graduates in the last 12 months, why not?", other: true,
+          id: "B20", showIf: { question: "B12", test: "equal", anyOf: ["0"] }, type: "multi", label: "If you did not hire any graduates in the last 12 months, why not?", other: true,
           options: [
             "No vacancies", "Cost of graduate salaries", "Preference for experienced workers",
-            "Concerns about the quality of graduates", "Not applicable, we did hire graduates",
+            "Concerns about the quality of graduates",
           ],
-          exclusive: ["Not applicable, we did hire graduates"],
         },
         { id: "B21", type: "single", label: "Does the organisation offer internships or attachments to university students?", options: ["Yes, every year", "Yes, occasionally", "No"] },
         {
@@ -96,12 +95,12 @@ export const sectionB: SeedSection = {
           showIf: { question: "B21", anyOf: ["Yes, every year", "Yes, occasionally"] },
         },
         { id: "B22", type: "single", label: "Does the organisation have a formal partnership with any university?", options: yesNo, inline: true },
-        { id: "B22_name", type: "text", label: "Name of the university", showIf: { question: "B22", anyOf: ["Yes"] } },
+        { id: "B22_name", type: "single", list: "universities", other: true, label: "Name of the university", showIf: { question: "B22", anyOf: ["Yes"] } },
         { id: "B23", type: "text", multiline: true, label: "Which universities produce the best prepared graduates? Name up to three and say briefly why." },
         { id: "B24", type: "single", label: "Over the next 12 months, how do you expect your recruitment of graduates to change?", options: [...recruitmentOutlook, "We will not recruit graduates"] },
         { id: "B25", type: "text", multiline: true, label: "What should universities change so that graduates are better prepared for your business?" },
         { id: "B26", type: "single", label: "May CAER-SL contact you to verify the figures above?", options: yesNo, inline: true },
-        { id: "B26_contact", type: "text", label: "Phone number or email address", showIf: { question: "B26", anyOf: ["Yes"] } },
+        { id: "B26_contact", type: "text", inputType: "contact", prefill: "email", label: "Phone number or email address", showIf: { question: "B26", anyOf: ["Yes"] } },
       ],
     },
   ],

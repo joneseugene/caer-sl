@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { Alert, Button, ButtonLink, Card, FieldError, SelectInput, Switch, TextArea, TextInput, useToast } from "@/components/ui";
 import { routes } from "@/config/routes";
 import { useFreshOnReturn } from "@/hooks/use-fresh-on-return";
-import { questionRoles, questionTypes, type SurveySection } from "@/features/survey/questionnaire";
+import { questionRoles, questionTypes, type Option, type SurveySection } from "@/features/survey/questionnaire";
 import { dependentsOf } from "@/features/survey/questionnaire/rules";
 import { cn } from "@/lib/cn";
 import { saveQuestionAction } from "../actions";
@@ -28,7 +28,14 @@ export type EditorProps = {
   answers: number;
 };
 
-type QuestionEditorProps = { section: SurveySection; questionKey: string | null; initial: QuestionDraft; answers: number };
+type QuestionEditorProps = {
+  section: SurveySection;
+  questionKey: string | null;
+  initial: QuestionDraft;
+  answers: number;
+  /** For the preview. */
+  universities: readonly Option[];
+};
 
 const shorten = (text: string) => (text.length > 70 ? `${text.slice(0, 67)}…` : text);
 
@@ -39,7 +46,7 @@ export function QuestionEditor(props: QuestionEditorProps) {
   return <EditorForm key={`${visit}:${JSON.stringify(props.initial)}`} {...props} />;
 }
 
-function EditorForm({ section, questionKey, initial, answers }: QuestionEditorProps) {
+function EditorForm({ section, questionKey, initial, answers, universities }: QuestionEditorProps) {
   const router = useRouter();
   const toast = useToast();
   const form = useRef<HTMLFormElement>(null);
@@ -120,12 +127,13 @@ function EditorForm({ section, questionKey, initial, answers }: QuestionEditorPr
           <div className="grid gap-4 sm:grid-cols-[7rem_1fr]">
             <TextInput
               label="Number"
+              required
               value={draft.number}
               error={errors.number}
               maxLength={12}
               onChange={(e) => change({ number: e.target.value })}
             />
-            <TextArea label="Question" value={draft.label} error={errors.label} onChange={(e) => change({ label: e.target.value })} />
+            <TextArea label="Question" required value={draft.label} error={errors.label} onChange={(e) => change({ label: e.target.value })} />
           </div>
           <TextInput
             label="Help text (optional)"
@@ -133,6 +141,16 @@ function EditorForm({ section, questionKey, initial, answers }: QuestionEditorPr
             value={draft.help}
             error={errors.help}
             onChange={(e) => change({ help: e.target.value })}
+          />
+          <Switch
+            label="Required"
+            hint={
+              draft.showIfQuestion || draft.unlessAnswered
+                ? "Only for people who are asked it. Nobody is held up by a question they don't see."
+                : "People can't continue until they answer it."
+            }
+            checked={draft.required}
+            onChange={(required) => change({ required })}
           />
         </Group>
 
@@ -226,7 +244,7 @@ function EditorForm({ section, questionKey, initial, answers }: QuestionEditorPr
           </Button>
         </div>
       </form>
-      <QuestionPreview draft={draft} section={section} questionKey={questionKey} />
+      <QuestionPreview draft={draft} section={section} questionKey={questionKey} universities={universities} />
     </div>
   );
 }

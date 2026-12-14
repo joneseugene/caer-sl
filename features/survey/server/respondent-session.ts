@@ -6,9 +6,16 @@ import { getSessionSecret } from "@/lib/server/env";
 
 /**
  * Remembers who started which section, between the landing page and the
- * final submit. Holds only the email hash, never the email.
+ * final submit. The email is only here, in the person's own sealed cookie, so a
+ * contact question can start filled in. Responses hold its hash, and the address
+ * itself only if the person leaves it in that question.
  */
-type RespondentSession = { emailHash: string; section: string };
+type RespondentSession = {
+  emailHash: string;
+  section: string;
+  /** Missing in sessions from before it was kept. */
+  email?: string;
+};
 
 const COOKIE = "caer_respondent";
 const TTL_SECONDS = 60 * 60 * 6;

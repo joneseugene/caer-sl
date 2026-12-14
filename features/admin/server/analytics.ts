@@ -105,7 +105,7 @@ export async function listQuestions(list: ListParams<QuestionSort>, filters: Res
         number: question.number,
         label: question.label,
         type: question.type,
-        conditional: Boolean(question.showIf),
+        conditional: Boolean(question.showIf || question.unlessAnswered),
         active: question.active && section.active,
         section,
         answered,

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, lt, min, or, sql, type SQL } from "drizzle-orm";
 import { isUniqueViolation, schema, type Database } from "@/lib/db/client";
 import { isUuid } from "@/lib/validation";
+import { OTHER, otherKey } from "../questionnaire/types";
 import {
   DuplicateSubmissionError,
   type NewSubmission,
@@ -24,6 +25,13 @@ const firstAnswer = (keys: readonly string[]) =>
   keys.length
     ? sql<string | null>`coalesce(${sql.join(keys.map((key) => sql`${t.answers} ->> ${literal(key)}`), sql`, `)})`
     : sql<string | null>`null::text`;
+
+/** Like firstAnswer, with what people typed when they chose "Other". */
+const firstAnswerOrOther = (keys: readonly string[]) => {
+  const answer = (key: string) => sql`${t.answers} ->> ${literal(key)}`;
+  const given = keys.map((key) => sql`case when ${answer(key)} = ${literal(OTHER)} then ${answer(otherKey(key))} else ${answer(key)} end`);
+  return keys.length ? sql`coalesce(${sql.join(given, sql`, `)})` : sql`null::text`;
+};
 
 /** Survey order, not alphabetical. */
 const sectionOrder = (slugs: readonly string[]) =>
@@ -68,7 +76,7 @@ export class PostgresSubmissionRepository implements SubmissionRepository {
     this.sortColumns = {
       submitted: sql`${t.submittedAt}`,
       section: sectionOrder(keys.sections),
-      respondent: sql`lower(${firstAnswer(keys.name)})`,
+      respondent: sql`lower(${firstAnswerOrOther(keys.name)})`,
       region: this.region,
       answered: sql`(select count(*) from jsonb_object_keys(${t.answers}) as k where k not like '%\\_other')`,
     };

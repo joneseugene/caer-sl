@@ -1,13 +1,17 @@
 import { z } from "zod";
 import {
+  conditionTests,
   OTHER,
   questionRoles,
   questionTypes,
   withoutRetired,
+  type Option,
   type Question,
   type QuestionType,
   type TableColumn,
 } from "@/features/survey/questionnaire";
+import { withUniversities } from "@/features/survey/questionnaire/assemble";
+import { needsNumber } from "@/features/survey/questionnaire/conditions";
 
 /**
  * A question as the editor holds it: every setting of every type, with numbers
@@ -28,7 +32,7 @@ const optionDraft = z.object({
 const columnDraft = z.object({
   id: z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,40}$/),
   label: text(200),
-  type: z.enum(["number", "text", "rating"]),
+  type: z.enum(["number", "text", "rating", "university"]),
   decimal: z.boolean(),
   sumOf: z.array(z.string()).max(30),
   atMostColumn: z.string(),
@@ -37,7 +41,8 @@ const columnDraft = z.object({
 
 const settingsDraft = z.object({
   multiline: z.boolean(),
-  inputType: z.enum(["text", "tel", "email", "url"]),
+  inputType: z.enum(["text", "tel", "email", "url", "contact"]),
+  prefillEmail: z.boolean(),
   placeholder: text(100),
   min: text(20),
   max: text(20),
@@ -46,6 +51,8 @@ const settingsDraft = z.object({
   atMostQuestion: z.string(),
   atMostMessage: text(200),
   inline: z.boolean(),
+  /** Takes the options from the managed list of universities. */
+  universities: z.boolean(),
   other: z.boolean(),
   maxChoices: text(5),
   low: text(60),
@@ -53,6 +60,8 @@ const settingsDraft = z.object({
   scale: z.array(text(60)).length(5),
   rowHeader: text(100),
   openRows: z.boolean(),
+  /** Each row people add is a university. */
+  universityRows: z.boolean(),
   maxRows: text(5),
   totalRow: z.boolean(),
   sumColumn: z.string(),
@@ -69,8 +78,12 @@ const shape = z.object({
   help: text(500),
   role: z.enum(["", ...questionRoles]),
   active: z.boolean(),
+  required: z.boolean(),
   showIfQuestion: z.string(),
+  showIfTest: z.enum(conditionTests),
+  /** The answers to wait for, or the number to compare with. */
   showIfValues: z.array(z.string()).max(200),
+  unlessAnswered: z.string(),
   options: z.array(optionDraft).max(200, "Use 200 options or fewer."),
   columns: z.array(columnDraft).max(30, "Use 30 columns or fewer."),
   settings: settingsDraft,
@@ -94,15 +107,21 @@ export const optionWords: Partial<Record<QuestionType, { one: string; many: stri
 };
 
 export const usesOptions = (d: Pick<QuestionDraft, "type" | "settings">) =>
-  d.type in optionWords && !(d.type === "table" && d.settings.openRows);
+  d.type in optionWords && !(d.type === "table" && d.settings.openRows) && !(d.type === "single" && d.settings.universities);
 
 export const questionDraftSchema = shape.superRefine((d, ctx) => {
   const fail = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
   const s = d.settings;
 
-  if (d.showIfQuestion && d.showIfValues.length === 0) fail(["showIf"], "Choose at least one answer that shows this question.");
+  if (d.showIfQuestion) {
+    if (needsNumber(d.showIfTest) && !isNumber(d.showIfValues[0] ?? "")) fail(["showIf"], "Enter a number.");
+    if (d.showIfTest === "oneOf" && d.showIfValues.length === 0) fail(["showIf"], "Choose at least one answer that shows this question.");
+  }
   if (d.role === "region" && d.type !== "single") fail(["role"], "The region question has to be a single choice.");
-  if (d.role === "name" && d.type !== "text") fail(["role"], "The name question has to be a text question.");
+  if (d.role === "region" && d.type === "single" && s.universities) fail(["role"], "The region question needs its own options.");
+  if (d.role === "name" && d.type !== "text" && !(d.type === "single" && s.universities)) {
+    fail(["role"], "The name question has to be a text question or use the list of universities.");
+  }
 
   if (usesOptions(d)) {
     const words = optionWords[d.type]!;
@@ -208,14 +227,34 @@ function toColumn(c: ColumnDraft): TableColumn {
   };
 }
 
-/** The settings to save for the question's type, and only those. */
-export function buildConfig({ type, settings: s, columns }: QuestionDraft): Record<string, unknown> {
+/** Only plain text that can hold an email address can start with one. */
+export const canPrefillEmail = (s: SettingsDraft) => !s.multiline && ["text", "email", "contact"].includes(s.inputType);
+
+/** The settings to save: those of the question's type, and no others. */
+export const buildConfig = (d: QuestionDraft): Record<string, unknown> => ({
+  ...typeConfig(d),
+  ...compact({ unlessAnswered: d.unlessAnswered }),
+});
+
+/** The condition to save, without values its test doesn't use. */
+export function buildCondition(d: QuestionDraft) {
+  if (!d.showIfQuestion) return { showIfQuestion: null, showIfTest: null, showIfValues: null };
+  const values = d.showIfTest === "oneOf" ? d.showIfValues : needsNumber(d.showIfTest) ? [d.showIfValues[0].trim()] : [];
+  return { showIfQuestion: d.showIfQuestion, showIfTest: d.showIfTest === "oneOf" ? null : d.showIfTest, showIfValues: values };
+}
+
+/** Whether the condition is finished enough to put in words. */
+export const checkCondition = (d: QuestionDraft) =>
+  needsNumber(d.showIfTest) ? isNumber(d.showIfValues[0] ?? "") : d.showIfTest !== "oneOf" || d.showIfValues.length > 0;
+
+function typeConfig({ type, settings: s, columns }: QuestionDraft): Record<string, unknown> {
   switch (type) {
     case "text":
       return compact({
         multiline: s.multiline,
         inputType: !s.multiline && s.inputType !== "text" && s.inputType,
         placeholder: !s.multiline && s.placeholder,
+        prefill: s.prefillEmail && canPrefillEmail(s) && "email",
       });
     case "number":
       return compact({
@@ -226,7 +265,8 @@ export function buildConfig({ type, settings: s, columns }: QuestionDraft): Reco
         atMost: s.atMostQuestion ? { question: s.atMostQuestion, message: s.atMostMessage } : undefined,
       });
     case "single":
-      return compact({ other: s.other, inline: s.inline });
+      // The list can't hold every university, so people can always type another.
+      return s.universities ? { list: "universities", other: true } : compact({ other: s.other, inline: s.inline });
     case "multi":
       return compact({ other: s.other, maxChoices: toNumber(s.maxChoices) });
     case "rating":
@@ -237,7 +277,7 @@ export function buildConfig({ type, settings: s, columns }: QuestionDraft): Reco
       return {
         rowHeader: s.rowHeader,
         // Rows people add need a first column to name them in.
-        columns: [...(s.openRows ? [{ id: "row", label: s.rowHeader, type: "text" }] : []), ...columns.map(toColumn)],
+        columns: [...(s.openRows ? [{ id: "row", label: s.rowHeader, type: s.universityRows ? "university" : "text" }] : []), ...columns.map(toColumn)],
         ...compact({
           openRows: s.openRows,
           maxRows: s.openRows ? toNumber(s.maxRows) : undefined,
@@ -249,31 +289,33 @@ export function buildConfig({ type, settings: s, columns }: QuestionDraft): Reco
 }
 
 /** The question as respondents would see it, for the live preview. Works on unfinished drafts. */
-export function draftToQuestion(id: string, d: QuestionDraft): Question {
-  return withoutRetired({
+export function draftToQuestion(id: string, d: QuestionDraft, universities: readonly Option[]): Question {
+  const question = {
     ...buildConfig(d),
     id,
     number: d.number || "–",
     type: d.type,
     label: d.label || "Your question",
     help: d.help || undefined,
+    required: d.required,
     active: true,
     options: usesOptions(d)
       ? d.options
           .map((o, i) => ({ ...o, value: o.value || `new-${i}`, label: o.label || "…" }))
           .filter((o) => o.active)
       : [],
-  } as Question);
+  } as Question;
+  return withoutRetired(withUniversities(question, universities));
 }
 
 /* ---------- Question to draft ---------- */
 
 const blankSettings: SettingsDraft = {
-  multiline: false, inputType: "text", placeholder: "",
+  multiline: false, inputType: "text", placeholder: "", prefillEmail: false,
   min: "", max: "", decimal: false, unit: "", atMostQuestion: "", atMostMessage: "",
-  inline: false, other: false, maxChoices: "",
+  inline: false, universities: false, other: false, maxChoices: "",
   low: "Very poor", high: "Very good", scale: ["Very poor", "Poor", "Fair", "Good", "Very good"],
-  rowHeader: "Item", openRows: false, maxRows: "", totalRow: false, sumColumn: "", sumValue: "",
+  rowHeader: "Item", openRows: false, universityRows: false, maxRows: "", totalRow: false, sumColumn: "", sumValue: "",
 };
 
 export const blankOption = (): OptionDraft => ({ value: "", label: "", exclusive: false, active: true });
@@ -287,7 +329,8 @@ type Place = Pick<QuestionDraft, "partId" | "after">;
 
 export function newDraft(place: Place, number: string): QuestionDraft {
   return {
-    ...place, number, type: "single", label: "", help: "", role: "", active: true, showIfQuestion: "", showIfValues: [],
+    ...place, number, type: "single", label: "", help: "", role: "", active: true, required: false,
+    showIfQuestion: "", showIfTest: "oneOf", showIfValues: [], unlessAnswered: "",
     options: [blankOption(), blankOption()],
     columns: [{ id: "number", label: "Number", type: "number", decimal: false, sumOf: [], atMostColumn: "", retired: false }],
     settings: blankSettings,
@@ -299,7 +342,7 @@ export function questionToDraft(q: Question, place: Place): QuestionDraft {
   const settings = { ...blankSettings };
   switch (q.type) {
     case "text":
-      Object.assign(settings, compact({ multiline: q.multiline, inputType: q.inputType, placeholder: q.placeholder }));
+      Object.assign(settings, compact({ multiline: q.multiline, inputType: q.inputType, placeholder: q.placeholder, prefillEmail: q.prefill === "email" }));
       break;
     case "number":
       Object.assign(settings, {
@@ -308,7 +351,7 @@ export function questionToDraft(q: Question, place: Place): QuestionDraft {
       });
       break;
     case "single":
-      Object.assign(settings, { other: Boolean(q.other), inline: Boolean(q.inline) });
+      Object.assign(settings, { other: Boolean(q.other), inline: Boolean(q.inline), universities: Boolean(q.list) });
       break;
     case "multi":
       Object.assign(settings, { other: Boolean(q.other), maxChoices: String(q.maxChoices ?? "") });
@@ -321,7 +364,8 @@ export function questionToDraft(q: Question, place: Place): QuestionDraft {
       break;
     case "table":
       Object.assign(settings, {
-        rowHeader: q.rowHeader, openRows: Boolean(q.openRows), maxRows: String(q.maxRows ?? ""), totalRow: Boolean(q.totalRow),
+        rowHeader: q.rowHeader, openRows: Boolean(q.openRows),
+        universityRows: q.columns.some((c) => c.id === "row" && c.type === "university"), maxRows: String(q.maxRows ?? ""), totalRow: Boolean(q.totalRow),
         sumColumn: q.columnSumsTo?.column ?? "", sumValue: String(q.columnSumsTo?.value ?? ""),
       });
       draft.columns = q.columns
@@ -331,11 +375,12 @@ export function questionToDraft(q: Question, place: Place): QuestionDraft {
           atMostColumn: c.atMostColumn ?? "", retired: Boolean(c.retired),
         }));
   }
-  if ("options" in q) {
+  if ("options" in q && !(q.type === "single" && q.list)) {
     draft.options = q.options.map((o) => ({ value: o.value, label: o.label, exclusive: Boolean(o.exclusive), active: o.active }));
   }
   return {
     ...draft, settings, type: q.type, label: q.label, help: q.help ?? "", role: q.role ?? "", active: q.active,
-    showIfQuestion: q.showIf?.question ?? "", showIfValues: [...(q.showIf?.anyOf ?? [])],
+    required: Boolean(q.required), unlessAnswered: q.unlessAnswered ?? "",
+    showIfQuestion: q.showIf?.question ?? "", showIfTest: q.showIf?.test ?? "oneOf", showIfValues: [...(q.showIf?.anyOf ?? [])],
   };
 }

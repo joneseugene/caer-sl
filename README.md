@@ -5,7 +5,7 @@ The public website of the Centre for Academic Excellence and Research, Sierra Le
 
 - **Public pages:** home, the survey start page (`/survey`, or `/survey?survey=<slug>` for one survey) and one page per respondent section (`/survey/[section]`). No account needed.
 - **Auth pages:** `/login`, `/forgot-password`, `/reset-password`. For admins and reviewers.
-- **Admin pages:** `/admin` (dashboard), `/admin/analytics` and `/admin/responses` for everyone who signs in; `/admin/questionnaire`, `/admin/surveys` and `/admin/users` for admins only.
+- **Admin pages:** `/admin` (dashboard), `/admin/analytics` and `/admin/responses` for everyone who signs in; `/admin/questionnaire`, `/admin/surveys`, `/admin/universities`, `/admin/partners` and `/admin/users` for admins only.
 - Each email can submit each section once. Emails are stored only as a keyed hash.
 
 ## Getting started
@@ -44,7 +44,7 @@ app/
   admin/             admin layout with auth gate + sidebar
 proxy.ts             fast redirect to /login when there's no admin cookie
 config/              site facts, route map, navigation menus
-components/ui/       reusable UI kit (Button, Field, Checkbox, Card, Alert, Icon, Logo…)
+components/ui/       reusable UI kit (Button, Field, searchable Combobox, Checkbox, Card, Alert, Icon, Logo…)
 components/layout/   public site header and footer
 hooks/               useFormValidation (browser-side Zod validation)
 lib/                 form state helpers, shared validation rules
@@ -53,7 +53,8 @@ features/
   home/              home page sections and content
   survey/            respondent sections, start form, duplicate check, submission repository
   auth/              session, data access layer (requireUser, requireAdmin), password reset, forms
-  admin/             admin shell, dashboard, analytics, questionnaire editor, responses, surveys, users
+  admin/             admin shell, dashboard, analytics, questionnaire editor, responses, surveys, universities, partners, users
+  partners/          partner logos and the list for the home page
 ```
 
 ### Adding things
@@ -79,6 +80,15 @@ questionnaire and responses. A new survey starts as a draft, either blank or as 
   `C2_v2`). CSV headings leave the suffix out, so rounds can be compared.
 - A survey with responses can't be deleted.
 
+### Universities and partners
+
+- **Universities** (`/admin/universities`) is one list, shared by every survey. A single choice question can take its options
+  from it, and so can a table's rows or columns. It shows as a searchable dropdown that always ends with "Other (please specify)".
+  Answers store the name a university was added with, so renaming one also renames it in past answers. One that has been
+  chosen can be hidden but not deleted.
+- **Partners** (`/admin/partners`) are shown on the home page with their logo, name and optional link. Logos are PNG, JPG or
+  WebP, up to 2 MB, stored in the database and served from `/partners/[id]/logo`.
+
 ### Roles
 
 | Role | Can do |
@@ -97,16 +107,19 @@ loads it. That command only adds sections that are missing, so it never undoes a
 
 - **Types:** text, number, single choice, multiple choice, 1 to 5 rating, rating grid and table (fixed rows, or rows the
   respondent adds). Each type's settings are in `survey_questions.config`.
-- **Follow-ups:** a question can depend on answers to an earlier choice or rating question in its section. Hidden
-  follow-ups are never saved. After every admin change the whole section is checked (`questionnaire/rules.ts`), and a
+- **Required:** an admin decides this for each question. It is marked with a red star, and checked only for people who
+  are asked the question, so a hidden follow-up never holds anyone up.
+- **Follow-ups:** a question can depend on any earlier question in its section: one of its options, a number or a table's
+  total (more, less, equal), or simply being answered (`questionnaire/conditions.ts`). It can also be skipped when an
+  earlier question already has the answer. Hidden follow-ups are never saved. After every admin change the whole section is checked (`questionnaire/rules.ts`), and a
   change that would leave a question waiting for an impossible answer is refused.
 - **Past answers stay readable:** answers are stored by question key and option value, which never change, so wording can.
   Questions with answers can be deactivated but not deleted, their type is fixed, and removed options are kept as inactive.
 
 `features/survey/server/survey.ts` loads the questionnaire: `getSurvey(id)` for the admin area (everything), and
 `listOpenSurveys()` and `getOpenSection()` for respondents (open surveys, active sections). One renderer (`features/survey/components/questions/`) draws every type,
-and one validator (`questionnaire/validate.ts`) checks answers in the browser and again on the server. Every question can
-be skipped, as the consent statement promises.
+and one validator (`questionnaire/validate.ts`) checks answers in the browser and again on the server. A question can
+be skipped unless an admin made it required; check that the consent statement still says the same.
 
 Answers are saved as a draft in the browser as people go, and submitted once at the end.
 
@@ -118,6 +131,7 @@ PostgreSQL on Supabase, through Drizzle (`lib/db/schema.ts`, migrations in `driz
   the database itself refuse a second submission.
 - `surveys`: each survey's name, dates, wording and consent statement.
 - `survey_sections`, `survey_parts`, `survey_questions`, `survey_options`: the questionnaire.
+- `universities`, `partners`: the lists above.
 - `users`: people who can sign in to the admin area (email, name, role, bcrypt password hash).
 - `survey_reviewers`: which surveys each reviewer can see.
 - `password_reset_tokens`: hashed one-time reset tokens.

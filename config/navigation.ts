@@ -10,6 +10,7 @@ export type AdminNavGroup = { label: string; items: (NavItem & { icon: IconName 
 
 /** Public site header. Hash links point at sections of the home page. */
 export const publicNav: NavItem[] = [
+  { label: "For you", href: `${routes.home}#for-you` },
   { label: "What we do", href: `${routes.home}#work` },
   { label: "The ranking", href: `${routes.home}#ranking` },
   { label: "Contact", href: "#contact" },
@@ -31,6 +32,8 @@ export const adminNav: AdminNavGroup[] = [
     items: [
       { label: "Questionnaire", href: routes.admin.questionnaire, icon: "list" },
       { label: "Surveys", href: routes.admin.surveys, icon: "clipboard" },
+      { label: "Universities", href: routes.admin.universities, icon: "university" },
+      { label: "Partners", href: routes.admin.partners, icon: "briefcase" },
       { label: "Users", href: routes.admin.users, icon: "family" },
     ],
   },

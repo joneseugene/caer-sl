@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { rowLinkClass } from "@/components/data-table";
-import { Badge, ButtonLink, Card, Icon } from "@/components/ui";
+import { Badge, ButtonLink, Card, Icon, RequiredMark } from "@/components/ui";
 import { routes } from "@/config/routes";
-import { allQuestions, optionLabel, type Question, type SurveyPart, type SurveySection } from "@/features/survey/questionnaire";
+import { allQuestions, type Question, type SurveyPart, type SurveySection } from "@/features/survey/questionnaire";
+import { describeCondition } from "@/features/survey/questionnaire/conditions";
 import { dependentsOf } from "@/features/survey/questionnaire/rules";
 import { cn } from "@/lib/cn";
 import { PageHeader } from "../shared/page-header";
@@ -94,7 +95,9 @@ function isLastGroup(section: SurveySection, part: SurveyPart, index: number) {
 type QuestionItemProps = { section: SurveySection; question: Question; answers: number; isFirst: boolean; isLast: boolean };
 
 function QuestionItem({ section, question: q, answers, isFirst, isLast }: QuestionItemProps) {
-  const parent = q.showIf && allQuestions(section).find((p) => p.id === q.showIf!.question);
+  const questions = allQuestions(section);
+  const parent = q.showIf && questions.find((p) => p.id === q.showIf!.question);
+  const known = q.unlessAnswered && questions.find((p) => p.id === q.unlessAnswered);
   const followUps = dependentsOf(section, q.id);
   return (
     <li
@@ -109,6 +112,7 @@ function QuestionItem({ section, question: q, answers, isFirst, isLast }: Questi
           <span className="w-8 shrink-0 font-semibold text-muted">{q.number}</span>
           <Link href={routes.admin.question(section.slug, q.id)} className={cn(rowLinkClass, "text-[15px] leading-snug")}>
             {q.label}
+            {q.required && <RequiredMark spoken />}
           </Link>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-11 text-[13px] text-muted">
@@ -116,16 +120,16 @@ function QuestionItem({ section, question: q, answers, isFirst, isLast }: Questi
           {!q.active && <Badge tone="yellow">Inactive</Badge>}
           {parent && (
             <span>
-              Shown when {parent.number} is{" "}
-              <strong className="font-semibold text-navy">{q.showIf!.anyOf.map((v) => optionLabel(parent, v)).join(" or ")}</strong>
+              Shown when <strong className="font-semibold text-navy">{describeCondition(q.showIf!, parent, questions)}</strong>
             </span>
           )}
+          {known && <span>Skipped if {known.number} was answered</span>}
           {answers > 0 && <span>{answers.toLocaleString("en-GB")} {answers === 1 ? "answer" : "answers"}</span>}
         </div>
       </div>
       <QuestionActions
         slug={section.slug}
-        question={{ id: q.id, number: q.number, active: q.active }}
+        question={{ id: q.id, number: q.number, active: q.active, required: Boolean(q.required) }}
         answers={answers}
         followUps={followUps.map(({ id, label, active }) => ({ id, label, active }))}
         isFirst={isFirst}

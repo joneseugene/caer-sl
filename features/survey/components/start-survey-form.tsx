@@ -100,6 +100,7 @@ function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormPr
 
             <Checkbox
               name="consent"
+              required
               label="I have read the statement and I agree to take part."
               error={errors.consent}
               onChange={() => clearError("consent")}
@@ -109,13 +110,14 @@ function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormPr
               <Field
                 className="flex-[1_1_300px]"
                 label="Your email"
+                required
                 name="email"
                 type="email"
                 autoComplete="email"
                 placeholder="name@example.com"
                 defaultValue={state.values?.email}
                 error={errors.email}
-                hint="Only used so each email answers once. Never published."
+                hint="Makes sure each email answers once. Never published, and kept with your answers only if you agree to be contacted."
                 onChange={() => clearError("email")}
               />
               <Button type="submit" size="lg" disabled={pending} className="mt-7.5">

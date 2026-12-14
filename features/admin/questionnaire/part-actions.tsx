@@ -48,6 +48,7 @@ export function PartDialog({ slug, part }: PartDialogProps) {
       >
         <TextInput
           label="Name"
+          required
           value={title ?? ""}
           error={error}
           maxLength={100}

@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { Button, ButtonLink, ConfirmDialog, Icon } from "@/components/ui";
 import { routes } from "@/config/routes";
-import { deleteQuestionAction, moveQuestionAction, setQuestionActiveAction } from "./actions";
+import { deleteQuestionAction, moveQuestionAction, setQuestionActiveAction, setQuestionRequiredAction } from "./actions";
 import { MoveButtons } from "./move-buttons";
 import { useChange } from "../shared/use-change";
 
 export type QuestionActionsProps = {
   slug: string;
-  question: { id: string; number: string; active: boolean };
+  question: { id: string; number: string; active: boolean; required: boolean };
   answers: number;
   /** The numbers and names of questions that depend on this one. */
   followUps: { id: string; label: string; active: boolean }[];
@@ -19,9 +19,10 @@ export type QuestionActionsProps = {
 
 /** Everything an admin can do to a question from the list. */
 export function QuestionActions({ slug, question, answers, followUps, isFirst, isLast }: QuestionActionsProps) {
-  const { id, number, active } = question;
+  const { id, number, active, required } = question;
   const [asking, setAsking] = useState<"status" | "delete" | null>(null);
   const { run, pending, error, clearError } = useChange();
+  const requirement = useChange({ toastErrors: true });
   const ask = (what: typeof asking) => {
     clearError();
     setAsking(what);
@@ -40,6 +41,17 @@ export function QuestionActions({ slug, question, answers, followUps, isFirst, i
           <Icon name="trash" size={18} />
         </Button>
       )}
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={requirement.pending}
+        aria-label={required ? `Make ${number} optional` : `Make ${number} required`}
+        onClick={() =>
+          requirement.run(() => setQuestionRequiredAction(slug, id, !required), `${number} is now ${required ? "optional" : "required"}`)
+        }
+      >
+        {required ? "Make optional" : "Make required"}
+      </Button>
       <Button variant="ghost" size="sm" onClick={() => ask("status")}>
         {active ? "Deactivate" : "Activate"}
       </Button>

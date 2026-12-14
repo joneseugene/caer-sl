@@ -1,4 +1,4 @@
-import { OTHER, type Question, type Survey, type SurveySection } from "./types";
+import { OTHER, type Question, type Survey, type SurveySection, type TableColumn } from "./types";
 
 export * from "./types";
 
@@ -11,6 +11,10 @@ export function optionLabel(question: Question, value: string): string {
   if (!("options" in question)) return value;
   return question.options.find((o) => o.value === value)?.label ?? value;
 }
+
+/** The wording of a table cell: a university's current name, or the cell as it is. */
+export const cellLabel = (column: TableColumn | undefined, value: string) =>
+  column?.options?.find((o) => o.value === value)?.label ?? value;
 
 /** Copying a survey gives its question keys and section slugs a version: "A6" becomes "A6_v2". This takes it off again. */
 export const originalKey = (key: string) => key.replace(/[_-]v\d+$/, "");
@@ -47,7 +51,9 @@ export function withoutRetired(question: Question): Question {
       return {
         ...question,
         options: question.options.filter((o) => o.active),
-        columns: question.columns.filter((c) => !c.retired),
+        columns: question.columns
+          .filter((c) => !c.retired)
+          .map((c) => (c.options ? { ...c, options: c.options.filter((o) => o.active) } : c)),
       };
     default:
       return question;

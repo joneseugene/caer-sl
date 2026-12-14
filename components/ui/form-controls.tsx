@@ -1,10 +1,10 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { FieldError } from "./field";
-import { Icon } from "./icon";
-import type { SelectOption } from "./select";
+import { FieldError, RequiredMark } from "./field";
+import { Combobox, type SelectOption } from "./combobox";
+import type { SelectChange } from "./select";
 
-type LabelledProps = { label: ReactNode; hint?: ReactNode; error?: string; className?: string };
+type LabelledProps = { label: ReactNode; hint?: ReactNode; error?: string; className?: string; required?: boolean };
 
 const controlClass = "w-full rounded-md border bg-white px-3 text-[15px] text-navy placeholder:text-muted/70 disabled:bg-surface disabled:text-muted";
 const borderClass = (error?: string) => (error ? "border-danger" : "border-line-input");
@@ -15,54 +15,61 @@ function Labelled({
   hint,
   error,
   className,
+  required,
   children,
-}: LabelledProps & { children: (control: { id: string; "aria-describedby"?: string; "aria-invalid"?: true }) => ReactNode }) {
+}: LabelledProps & { children: (control: { id: string; "aria-describedby"?: string; "aria-invalid"?: true; required?: boolean }) => ReactNode }) {
   const id = useId();
   const noteId = `${id}-note`;
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
+        {required && <RequiredMark />}
       </label>
-      {children({ id, "aria-describedby": hint || error ? noteId : undefined, "aria-invalid": error ? true : undefined })}
+      {children({ id, "aria-describedby": hint || error ? noteId : undefined, "aria-invalid": error ? true : undefined, required })}
       {error ? <FieldError id={noteId} message={error} /> : hint && <p id={noteId} className="text-[13px] text-muted">{hint}</p>}
     </div>
   );
 }
 
-type Control<T extends "input" | "textarea" | "select"> = Omit<ComponentProps<T>, "id" | "className"> & LabelledProps;
+type Control<T extends "input" | "textarea"> = Omit<ComponentProps<T>, "id" | "className"> & LabelledProps;
 
 /** Compact form controls for the admin area. Give each one its label. */
-export function TextInput({ label, hint, error, className, ...props }: Control<"input">) {
+export function TextInput({ label, hint, error, className, required, ...props }: Control<"input">) {
   return (
-    <Labelled {...{ label, hint, error, className }}>
+    <Labelled {...{ label, hint, error, className, required }}>
       {(control) => <input type="text" {...control} {...props} className={cn(controlClass, "h-10", borderClass(error))} />}
     </Labelled>
   );
 }
 
-export function TextArea({ label, hint, error, className, rows = 2, ...props }: Control<"textarea">) {
+export function TextArea({ label, hint, error, className, required, rows = 2, ...props }: Control<"textarea">) {
   return (
-    <Labelled {...{ label, hint, error, className }}>
+    <Labelled {...{ label, hint, error, className, required }}>
       {(control) => <textarea rows={rows} {...control} {...props} className={cn(controlClass, "py-2", borderClass(error))} />}
     </Labelled>
   );
 }
 
-export function SelectInput({ label, hint, error, className, options, ...props }: Control<"select"> & { options: readonly SelectOption[] }) {
+type SelectInputProps = LabelledProps & {
+  value: string;
+  options: readonly SelectOption[];
+  onChange: (event: SelectChange) => void;
+  placeholder?: string;
+  disabled?: boolean;
+};
+
+/** A searchable select. */
+export function SelectInput({ label, hint, error, className, required, onChange, ...props }: SelectInputProps) {
   return (
-    <Labelled {...{ label, hint, error, className }}>
+    <Labelled {...{ label, hint, error, className, required }}>
       {(control) => (
-        <span className="relative">
-          <select {...control} {...props} className={cn(controlClass, "h-10 cursor-pointer appearance-none truncate pr-9 disabled:cursor-not-allowed", borderClass(error))}>
-            {options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" size={16} className="pointer-events-none absolute right-3 top-3 text-muted" />
-        </span>
+        <Combobox
+          {...control}
+          {...props}
+          onChange={(value) => onChange({ target: { value } })}
+          className={cn(controlClass, "h-10", borderClass(error))}
+        />
       )}
     </Labelled>
   );

@@ -9,4 +9,6 @@ export { QuestionnairePage } from "./questionnaire/questionnaire-page";
 export { SectionBuilderPage } from "./questionnaire/section-builder-page";
 export { SurveysPage } from "./surveys/surveys-page";
 export { UsersPage } from "./users/users-page";
+export { UniversitiesPage } from "./universities/universities-page";
+export { PartnersPage } from "./partners/partners-page";
 export { SectionPreviewPage } from "./questionnaire/section-preview-page";

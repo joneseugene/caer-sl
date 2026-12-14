@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldError } from "@/components/ui";
+import { FieldError, RequiredMark } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { otherKey, type AnswerValue, type Answers, type Question } from "../../questionnaire";
 import { MultiChoice, SingleChoice } from "./choice-question";
@@ -12,15 +12,17 @@ type Props = {
   question: Question;
   answers: Answers;
   error?: string;
+  /** The email this person began with. */
+  email?: string;
   onChange: (id: string, value: AnswerValue) => void;
 };
 
 /** Draws any question type with its number, label, help and error. */
-export function QuestionField({ question: q, answers, error, onChange }: Props) {
+export function QuestionField({ question: q, answers, error, email, onChange }: Props) {
   const value = answers[q.id];
   const set = (v: AnswerValue) => onChange(q.id, v);
   const labelId = `${q.id}-label`;
-  const isGroup = q.type !== "text" && q.type !== "number";
+  const isGroup = q.type !== "text" && q.type !== "number" && !(q.type === "single" && q.list);
   const Wrapper = isGroup ? "fieldset" : "div";
 
   return (
@@ -38,11 +40,17 @@ export function QuestionField({ question: q, answers, error, onChange }: Props) 
       {(() => {
         const Label = isGroup ? "legend" : "label";
         return (
-          <Label id={labelId} htmlFor={isGroup ? undefined : q.id} className={cn("flex items-start gap-3 text-[17px] font-semibold leading-snug", isGroup && (q.help ? "mb-2" : "mb-3"))}>
+          <Label id={labelId} htmlFor={isGroup ? undefined : q.id} className={cn("flex items-start gap-3 text-[17px] font-semibold leading-snug",
+              // Floated, or browsers draw a legend on top of the divider line.
+              isGroup && "float-left",
+            )}>
             <span className="mt-0.5 shrink-0 rounded bg-surface px-1.5 py-0.5 text-xs font-bold text-muted">
               {q.number}
             </span>
-            <span>{q.label}</span>
+            <span>
+              {q.label}
+              {q.required && <RequiredMark spoken />}
+            </span>
           </Label>
         );
       })()}
@@ -61,7 +69,7 @@ export function QuestionField({ question: q, answers, error, onChange }: Props) 
         ) : (
           <input
             id={q.id}
-            type={q.inputType ?? "text"}
+            type={q.inputType === "contact" ? "text" : (q.inputType ?? "text")}
             placeholder={q.placeholder}
             aria-invalid={!!error || undefined}
             className={cn(inputClass, "max-w-xl")}
@@ -69,6 +77,10 @@ export function QuestionField({ question: q, answers, error, onChange }: Props) 
             onChange={(e) => set(e.target.value)}
           />
         ))}
+
+      {q.type === "text" && q.prefill === "email" && email && value === email && (
+        <p className="-mt-1 text-sm text-muted">This is the email you started with. Change it if you prefer.</p>
+      )}
 
       {q.type === "number" && (
         <div className="flex items-center gap-2.5">
@@ -87,6 +99,7 @@ export function QuestionField({ question: q, answers, error, onChange }: Props) 
       {q.type === "single" && (
         <SingleChoice
           question={q}
+          invalid={Boolean(error)}
           value={value}
           otherValue={answers[otherKey(q.id)]}
           onChange={set}
