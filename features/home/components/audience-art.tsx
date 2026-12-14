@@ -191,27 +191,3 @@ export function AudienceArt({ id, className }: { id: AudienceId; className?: str
     </svg>
   );
 }
-
-/** Graduates, a parent and a child outside a campus under the hills. */
-export function HeroArt({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className={className}>
-      <path d="M0 0h480v270H0z" fill="var(--color-blue-soft)" />
-      <circle cx="368" cy="62" r="28" fill={yellow} />
-      <path d="M0 176C60 100 116 96 176 158c44-60 100-78 156-18 48-38 100-30 148 14v116H0z" fill={blue} opacity="0.16" />
-      <path d="M0 208c84-40 156-36 240-14 88 22 166 16 240-12v88H0z" fill={blue} opacity="0.28" />
-      <Campus x={240} y={240} scale={1.9} />
-      {[24, 456].map((x) => (
-        <g key={x} transform={`translate(${x} 250)`}>
-          <path d="M0 0v-44" stroke={navy} strokeWidth="5" strokeLinecap="round" />
-          <circle cy="-62" r="27" fill="var(--color-success)" />
-        </g>
-      ))}
-      <Person x={88} y={164} scale={1.1} body={yellow} cap />
-      <Person x={152} y={177} scale={0.94} body={blue} cap />
-      <Person x={392} y={164} scale={1.1} body={blue} />
-      <Person x={338} y={196} scale={0.7} body={yellow} />
-      <path d="M0 250h480v20H0z" fill="var(--color-success)" />
-    </svg>
-  );
-}
