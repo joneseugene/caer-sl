@@ -1,123 +1,49 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { and, count, desc, eq } from "drizzle-orm";
-import { getDb, isUniqueViolation, schema, type Database } from "@/lib/db/client";
-import { memoryStore } from "@/lib/server/memory-store";
-import type { SectionSlug } from "../data/sections";
+import { count, eq } from "drizzle-orm";
+import { getDb, schema } from "@/lib/db/client";
+import { isUuid } from "@/lib/validation";
+import type { Survey } from "../questionnaire";
+import { roleKeys } from "../questionnaire/summary";
+import { seedSurvey } from "../seed/survey";
+import { MemorySubmissionRepository } from "./submission-repository.memory";
+import { PostgresSubmissionRepository } from "./submission-repository.postgres";
+import type { SubmissionRepository } from "./submission-repository.types";
 
-export type Submission = {
-  id: string;
-  section: SectionSlug;
-  /** Keyed hash of the respondent's email. The email itself is never stored. */
-  emailHash: string;
-  answers: Record<string, unknown>;
-  submittedAt: Date;
-};
+export * from "./submission-repository.types";
 
-export type NewSubmission = Omit<Submission, "id" | "submittedAt">;
-
-/** Thrown when this email already submitted this section. */
-export class DuplicateSubmissionError extends Error {
-  constructor() {
-    super("This email has already submitted this section.");
-  }
-}
-
-export interface SubmissionRepository {
-  hasSubmitted(emailHash: string, section: SectionSlug): Promise<boolean>;
-  /** Throws DuplicateSubmissionError on a second submission. */
-  create(input: NewSubmission): Promise<Submission>;
-  findById(id: string): Promise<Submission | null>;
-  listRecent(options: { limit: number; section?: SectionSlug }): Promise<Submission[]>;
-  countBySection(): Promise<Partial<Record<SectionSlug, number>>>;
-}
-
-class PostgresSubmissionRepository implements SubmissionRepository {
-  constructor(private db: Database) {}
-
-  async hasSubmitted(emailHash: string, section: SectionSlug) {
-    const rows = await this.db
-      .select({ id: schema.submissions.id })
-      .from(schema.submissions)
-      .where(and(eq(schema.submissions.emailHash, emailHash), eq(schema.submissions.section, section)))
-      .limit(1);
-    return rows.length > 0;
-  }
-
-  async create(input: NewSubmission) {
-    try {
-      const [row] = await this.db.insert(schema.submissions).values(input).returning();
-      return row as Submission;
-    } catch (error) {
-      if (isUniqueViolation(error)) throw new DuplicateSubmissionError();
-      throw error;
-    }
-  }
-
-  async findById(id: string) {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-    const [row] = await this.db.select().from(schema.submissions).where(eq(schema.submissions.id, id)).limit(1);
-    return (row as Submission | undefined) ?? null;
-  }
-
-  async listRecent({ limit, section }: { limit: number; section?: SectionSlug }) {
-    const rows = await this.db
-      .select()
-      .from(schema.submissions)
-      .where(section ? eq(schema.submissions.section, section) : undefined)
-      .orderBy(desc(schema.submissions.submittedAt))
-      .limit(limit);
-    return rows as Submission[];
-  }
-
-  async countBySection() {
-    const rows = await this.db
-      .select({ section: schema.submissions.section, n: count() })
-      .from(schema.submissions)
-      .groupBy(schema.submissions.section);
-    return Object.fromEntries(rows.map((r) => [r.section, Number(r.n)])) as Partial<Record<SectionSlug, number>>;
-  }
-}
-
-/** Development fallback when DATABASE_URL isn't set. Lost on restart. */
-class MemorySubmissionRepository implements SubmissionRepository {
-  private rows = memoryStore<Submission[]>("submissions", () => []);
-
-  async hasSubmitted(emailHash: string, section: SectionSlug) {
-    return this.rows.some((r) => r.emailHash === emailHash && r.section === section);
-  }
-
-  async create(input: NewSubmission) {
-    if (await this.hasSubmitted(input.emailHash, input.section)) throw new DuplicateSubmissionError();
-    const row: Submission = { ...input, id: randomUUID(), submittedAt: new Date() };
-    this.rows.push(row);
-    return row;
-  }
-
-  async findById(id: string) {
-    return this.rows.find((r) => r.id === id) ?? null;
-  }
-
-  async listRecent({ limit, section }: { limit: number; section?: SectionSlug }) {
-    return this.rows
-      .filter((r) => !section || r.section === section)
-      .sort((a, b) => +b.submittedAt - +a.submittedAt)
-      .slice(0, limit);
-  }
-
-  async countBySection() {
-    const counts: Partial<Record<SectionSlug, number>> = {};
-    for (const r of this.rows) counts[r.section] = (counts[r.section] ?? 0) + 1;
-    return counts;
-  }
-}
-
-function createRepository(): SubmissionRepository {
+/**
+ * One survey's responses: Postgres when DATABASE_URL is set, otherwise memory.
+ * Nothing it returns or counts comes from another survey.
+ */
+export function getSubmissionRepository(survey: Survey): SubmissionRepository {
+  const keys = { sections: survey.map((s) => s.slug), region: roleKeys(survey, "region"), name: roleKeys(survey, "name") };
   const db = getDb();
-  return db ? new PostgresSubmissionRepository(db) : new MemorySubmissionRepository();
+  return db ? new PostgresSubmissionRepository(db, keys) : new MemorySubmissionRepository(keys);
 }
 
-/** The repository to use: Postgres when DATABASE_URL is set, otherwise memory. */
-export function getSubmissionRepository(): SubmissionRepository {
-  return memoryStore("submission-repository", createRepository);
+/** Which survey a response belongs to, or null when there is no such response. */
+export async function findSurveyOfSubmission(id: string): Promise<string | null> {
+  const db = getDb();
+  if (!db) return seedSurvey.id;
+  if (!isUuid(id)) return null;
+  const { submissions, surveySections } = schema;
+  const [row] = await db
+    .select({ surveyId: surveySections.surveyId })
+    .from(submissions)
+    .innerJoin(surveySections, eq(surveySections.slug, submissions.section))
+    .where(eq(submissions.id, id));
+  return row?.surveyId ?? null;
+}
+
+/** How many responses each survey has, by survey id. Surveys without any are left out. */
+export async function countResponsesBySurvey(): Promise<Partial<Record<string, number>>> {
+  const db = getDb();
+  if (!db) return {};
+  const { submissions, surveySections } = schema;
+  const rows = await db
+    .select({ id: surveySections.surveyId, n: count() })
+    .from(submissions)
+    .innerJoin(surveySections, eq(surveySections.slug, submissions.section))
+    .groupBy(surveySections.surveyId);
+  return Object.fromEntries(rows.map((r) => [r.id, Number(r.n)]));
 }

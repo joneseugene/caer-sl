@@ -4,6 +4,8 @@
 export const routes = {
   home: "/",
   survey: "/survey",
+  /** One survey's start page, for when several are open. */
+  surveyStartOf: (survey: string) => `/survey?survey=${survey}`,
   surveySection: (slug: string) => `/survey/${slug}`,
   surveyThankYou: (slug: string) => `/survey/${slug}/thank-you`,
   surveyStart: (slug?: string) => (slug ? `/survey?section=${slug}` : "/survey"),
@@ -14,10 +16,18 @@ export const routes = {
   },
   admin: {
     dashboard: "/admin",
+    analytics: "/admin/analytics",
     responses: "/admin/responses",
     response: (id: string) => `/admin/responses/${id}`,
-    responsesFor: (section?: string) => (section ? `/admin/responses?section=${section}` : "/admin/responses"),
-    exportCsv: (section: string) => `/admin/responses/export?section=${section}`,
+    exportCsv: "/admin/responses/export",
+    surveys: "/admin/surveys",
+    users: "/admin/users",
+    questionnaire: "/admin/questionnaire",
+    section: (slug: string) => `/admin/questionnaire/${slug}`,
+    sectionPreview: (slug: string) => `/admin/questionnaire/${slug}/preview`,
+    question: (slug: string, key: string) => `/admin/questionnaire/${slug}/questions/${key}`,
+    newQuestion: (slug: string, start: { part: string } | { copy: string }) =>
+      `/admin/questionnaire/${slug}/questions?${new URLSearchParams(start)}`,
   },
 } as const;
 

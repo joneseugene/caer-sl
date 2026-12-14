@@ -36,7 +36,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
           error={errors.password}
           onChange={() => clearError("password")}
         />
-        <Link href={routes.auth.forgotPassword} className="self-end text-sm font-medium text-brand-green hover:underline">
+        <Link href={routes.auth.forgotPassword} className="self-end text-sm font-medium text-blue hover:underline">
           Forgot password?
         </Link>
       </div>

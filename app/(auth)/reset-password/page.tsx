@@ -5,14 +5,14 @@ import { routes } from "@/config/routes";
 import { Alert } from "@/components/ui";
 import { AuthCard, ResetPasswordForm } from "@/features/auth";
 
-export const metadata: Metadata = { title: "Choose a new password" };
+export const metadata: Metadata = { title: "Choose your password" };
 
 export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
   return (
     <AuthCard
-      title="Choose a new password"
+      title="Choose your password"
       footer={
-        <Link href={routes.auth.login} className="font-medium text-brand-green hover:underline">
+        <Link href={routes.auth.login} className="font-medium text-blue hover:underline">
           Back to sign in
         </Link>
       }
@@ -29,7 +29,7 @@ async function ResetForm({ searchParams }: Pick<PageProps<"/reset-password">, "s
   if (typeof token !== "string" || !token) {
     return (
       <Alert tone="error">
-        This page needs the link from your reset email.{" "}
+        This page needs the link you were sent.{" "}
         <Link href={routes.auth.forgotPassword} className="font-semibold underline">
           Request a new link
         </Link>

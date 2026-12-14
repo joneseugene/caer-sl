@@ -1,1 +1,1 @@
-export { getCurrentAdmin, requireAdmin, type CurrentAdmin } from "./dal";
+export { getCurrentUser, requireAdmin, requireUser, type CurrentUser } from "./dal";

@@ -2,22 +2,26 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "accent" | "outline" | "ghost";
-type Size = "md" | "lg";
+type Variant = "primary" | "accent" | "outline" | "ghost" | "danger";
+type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-green disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-muted";
+  "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-muted";
 
 const variants: Record<Variant, string> = {
   primary: "bg-navy text-white hover:bg-navy-deep",
   accent: "bg-yellow text-navy hover:bg-yellow-strong",
   outline: "border border-line-strong text-navy hover:bg-surface",
   ghost: "text-navy hover:bg-surface",
+  danger: "bg-danger text-white hover:bg-danger/90",
 };
 
 const sizes: Record<Size, string> = {
+  sm: "h-10 px-3.5 text-sm",
   md: "h-11 px-5 text-[15px]",
   lg: "h-13 px-7 text-base",
+  /** Square, for a single icon. Give the button an aria-label. */
+  icon: "size-10 shrink-0",
 };
 
 type StyleProps = { variant?: Variant; size?: Size; fullWidth?: boolean };

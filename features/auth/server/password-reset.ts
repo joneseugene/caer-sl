@@ -5,15 +5,18 @@ import { memoryStore } from "@/lib/server/memory-store";
 import { randomToken, sha256 } from "@/lib/server/crypto";
 
 const TTL_MS = 30 * 60 * 1000;
+/** Invitations wait longer, because people don't expect them. */
+export const INVITATION_DAYS = 7;
+export const INVITATION_TTL_MS = INVITATION_DAYS * 24 * 60 * 60 * 1000;
 export const RESET_TOKEN_MINUTES = TTL_MS / 60000;
 
 type ResetRecord = { adminId: string; expiresAt: Date };
 const memory = () => memoryStore<Map<string, ResetRecord>>("password-reset-tokens", () => new Map());
 
 /** Creates a one-time token (replacing older ones). Only its hash is stored. */
-export async function createResetToken(adminId: string): Promise<string> {
+export async function createResetToken(adminId: string, ttlMs = TTL_MS): Promise<string> {
   const token = randomToken();
-  const record = { tokenHash: sha256(token), adminId, expiresAt: new Date(Date.now() + TTL_MS) };
+  const record = { tokenHash: sha256(token), adminId, expiresAt: new Date(Date.now() + ttlMs) };
   const db = getDb();
   if (db) {
     await db.transaction(async (tx) => {

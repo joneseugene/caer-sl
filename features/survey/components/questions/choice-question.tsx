@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import { OTHER, type MultiChoiceQuestion, type SingleChoiceQuestion } from "../../questionnaire";
+import { OTHER, type MultiChoiceQuestion, type Option, type SingleChoiceQuestion } from "../../questionnaire";
 import { OptionPill, inputClass } from "./shared";
 
 type Props<Q> = {
@@ -11,6 +11,11 @@ type Props<Q> = {
   onChange: (v: string | string[]) => void;
   onOtherChange: (v: string) => void;
 };
+
+/** The options to draw, with "Other" last when the question allows it. */
+function withOther(q: SingleChoiceQuestion | MultiChoiceQuestion): readonly Option[] {
+  return q.other ? [...q.options, { value: OTHER, label: "Other (please specify)", active: true }] : q.options;
+}
 
 function OtherInput({ id, value, onChange }: { id: string; value: unknown; onChange: (v: string) => void }) {
   return (
@@ -26,18 +31,17 @@ function OtherInput({ id, value, onChange }: { id: string; value: unknown; onCha
 }
 
 export function SingleChoice({ question: q, value, otherValue, onChange, onOtherChange }: Props<SingleChoiceQuestion>) {
-  const options = q.other ? [...q.options, OTHER] : q.options;
   return (
     <div className="flex flex-col gap-2">
       <div className={cn("flex gap-2", q.inline ? "flex-wrap" : "flex-col sm:grid sm:grid-cols-2")}>
-        {options.map((opt) => (
+        {withOther(q).map((opt) => (
           <OptionPill
-            key={opt}
+            key={opt.value}
             type="radio"
             name={q.id}
-            label={opt === OTHER ? "Other (please specify)" : opt}
-            checked={value === opt}
-            onChange={() => onChange(opt)}
+            label={opt.label}
+            checked={value === opt.value}
+            onChange={() => onChange(opt.value)}
           />
         ))}
       </div>
@@ -52,29 +56,29 @@ export function SingleChoice({ question: q, value, otherValue, onChange, onOther
 }
 
 export function MultiChoice({ question: q, value, otherValue, onChange, onOtherChange }: Props<MultiChoiceQuestion>) {
-  const options = q.other ? [...q.options, OTHER] : q.options;
   const picked = Array.isArray(value) ? (value as string[]) : [];
+  const isExclusive = (v: string) => q.options.some((o) => o.value === v && o.exclusive);
 
   function toggle(opt: string) {
     if (picked.includes(opt)) return onChange(picked.filter((p) => p !== opt));
     // Picking an exclusive option clears the rest, and vice versa.
-    if (q.exclusive?.includes(opt)) return onChange([opt]);
-    onChange([...picked.filter((p) => !q.exclusive?.includes(p)), opt]);
+    if (isExclusive(opt)) return onChange([opt]);
+    onChange([...picked.filter((p) => !isExclusive(p)), opt]);
   }
 
   const atMax = !!q.maxChoices && picked.length >= q.maxChoices;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-2 sm:grid sm:grid-cols-2">
-        {options.map((opt) => (
+        {withOther(q).map((opt) => (
           <OptionPill
-            key={opt}
+            key={opt.value}
             type="checkbox"
             name={q.id}
-            label={opt === OTHER ? "Other (please specify)" : opt}
-            checked={picked.includes(opt)}
-            disabled={atMax && !picked.includes(opt) && !q.exclusive?.includes(opt)}
-            onChange={() => toggle(opt)}
+            label={opt.label}
+            checked={picked.includes(opt.value)}
+            disabled={atMax && !picked.includes(opt.value) && !opt.exclusive}
+            onChange={() => toggle(opt.value)}
           />
         ))}
       </div>

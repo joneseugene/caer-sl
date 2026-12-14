@@ -25,9 +25,9 @@ export function TableInput({
   value: unknown;
   onChange: (v: TableValue) => void;
 }) {
-  const fixed = !!q.rows;
+  const fixed = !q.openRows;
   const rows: [string, TableRowValue][] = fixed
-    ? q.rows!.map((label) => [label, ((value as Record<string, TableRowValue>) ?? {})[label] ?? {}])
+    ? q.options.map((o) => [o.value, ((value as Record<string, TableRowValue>) ?? {})[o.value] ?? {}])
     : (Array.isArray(value) && value.length ? (value as TableRowValue[]) : [{}]).map((r, i) => [String(i), r]);
 
   const dataColumns = q.columns.filter((c) => !(c.id === "row" && !fixed));
@@ -71,12 +71,12 @@ export function TableInput({
           </thead>
           <tbody>
             {rows.map(([key, row], i) => {
-              const rowLabel = fixed ? key : row.row || `Row ${i + 1}`;
+              const rowLabel = fixed ? q.options[i].label : row.row || `Row ${i + 1}`;
               return (
                 <tr key={key} className="border-t border-line">
                   <th scope="row" className="px-3 py-2 font-medium">
                     {fixed ? (
-                      key
+                      rowLabel
                     ) : (
                       <input
                         aria-label={`${q.rowHeader}, row ${i + 1}`}

@@ -1,5 +1,10 @@
-import { Dashboard } from "@/features/admin";
+import { Suspense } from "react";
+import { DashboardPage, PageSkeleton } from "@/features/admin";
 
-export default function AdminDashboardPage() {
-  return <Dashboard />;
+export default function Page() {
+  return (
+    <Suspense fallback={<PageSkeleton tiles={4} />}>
+      <DashboardPage />
+    </Suspense>
+  );
 }

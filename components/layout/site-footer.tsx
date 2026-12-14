@@ -2,6 +2,7 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { routes } from "@/config/routes";
 import { Container } from "@/components/ui";
+import { PoweredBy } from "./powered-by";
 
 export function SiteFooter() {
   const { contact } = siteConfig;
@@ -20,6 +21,12 @@ export function SiteFooter() {
           Admin sign in
         </Link>
       </Container>
+      <div className="border-t border-white/10">
+        <Container className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4 text-sm">
+          <p>{siteConfig.fullName}</p>
+          <PoweredBy linkClassName="text-yellow" />
+        </Container>
+      </div>
     </footer>
   );
 }

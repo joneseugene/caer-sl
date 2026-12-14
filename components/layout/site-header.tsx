@@ -10,7 +10,7 @@ export function SiteHeader() {
         <Logo />
         <nav aria-label="Main" className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px] font-medium">
           {publicNav.map((item) => (
-            <Link key={item.href} href={item.href} className="py-2.5 text-navy hover:text-brand-green">
+            <Link key={item.href} href={item.href} className="py-2.5 text-navy hover:text-blue">
               {item.label}
             </Link>
           ))}

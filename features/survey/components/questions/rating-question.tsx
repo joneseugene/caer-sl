@@ -24,8 +24,8 @@ function RatingRow({
           <label
             key={n}
             className={cn(
-              "flex size-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-brand-green",
-              on ? "border-brand-green bg-brand-green text-white" : "border-line bg-white hover:border-line-strong",
+              "flex size-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold",
+              on ? "border-blue bg-blue text-white" : "border-line bg-white hover:border-line-strong",
             )}
           >
             <input type="radio" name={name} value={n} checked={on} onChange={() => onChange(n)} className="sr-only" />
@@ -62,16 +62,16 @@ export function RatingGrid({
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">{q.scale.map((s, i) => `${i + 1} = ${s}`).join(", ")}</p>
       <div className="flex flex-col divide-y divide-line rounded-lg border border-line bg-white">
-        {q.items.map((item, i) => (
-          <div key={item} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        {q.options.map((item, i) => (
+          <div key={item.value} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
             <span id={`${q.id}-item-${i}`} className="text-[15px]">
-              {item}
+              {item.label}
             </span>
             <RatingRow
               name={`${q.id}-${i}`}
-              value={grid[item]}
+              value={grid[item.value]}
               labelledBy={`${q.id}-item-${i}`}
-              onChange={(v) => onChange({ ...grid, [item]: v })}
+              onChange={(v) => onChange({ ...grid, [item.value]: v })}
             />
           </div>
         ))}

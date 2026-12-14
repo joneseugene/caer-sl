@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PoweredBy } from "@/components/layout/powered-by";
 import { routes } from "@/config/routes";
 import { Logo } from "@/components/ui";
 
@@ -11,6 +12,9 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <Link href={routes.home} className="text-sm text-muted hover:text-navy">
         Back to the CAER-SL website
       </Link>
+      <footer className="mt-auto text-sm text-muted">
+        <PoweredBy linkClassName="text-blue" />
+      </footer>
     </div>
   );
 }

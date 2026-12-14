@@ -3,13 +3,12 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { sealData, unsealData } from "iron-session";
 import { getSessionSecret } from "@/lib/server/env";
-import type { SectionSlug } from "../data/sections";
 
 /**
  * Remembers who started which section, between the landing page and the
  * final submit. Holds only the email hash, never the email.
  */
-type RespondentSession = { emailHash: string; section: SectionSlug };
+type RespondentSession = { emailHash: string; section: string };
 
 const COOKIE = "caer_respondent";
 const TTL_SECONDS = 60 * 60 * 6;

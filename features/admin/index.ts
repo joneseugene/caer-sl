@@ -1,4 +1,12 @@
-export { AdminShell, AdminShellSkeleton } from "./components/admin-shell";
-export { Dashboard } from "./components/dashboard";
-export { ResponseDetail } from "./components/response-detail";
-export { ResponsesTable } from "./components/responses-table";
+export { AnalyticsPage } from "./analytics/analytics-page";
+export { DashboardPage } from "./dashboard/dashboard-page";
+export { ResponseDetail } from "./responses/response-detail";
+export { ResponsesPage } from "./responses/responses-page";
+export { PageSkeleton } from "./shared/page-skeleton";
+export { AdminShell, AdminShellSkeleton } from "./shell/admin-shell";
+export { EditQuestionPage, NewQuestionPage } from "./questionnaire/editor/question-editor-page";
+export { QuestionnairePage } from "./questionnaire/questionnaire-page";
+export { SectionBuilderPage } from "./questionnaire/section-builder-page";
+export { SurveysPage } from "./surveys/surveys-page";
+export { UsersPage } from "./users/users-page";
+export { SectionPreviewPage } from "./questionnaire/section-preview-page";

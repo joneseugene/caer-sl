@@ -1,8 +1,8 @@
 import { exportSectionCsv } from "@/features/admin/server/export";
 
 export async function GET(request: Request) {
-  const section = new URL(request.url).searchParams.get("section") ?? "";
-  const file = await exportSectionCsv(section);
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const file = await exportSectionCsv(params.section ?? "", params);
   if (!file) return new Response("Unknown section", { status: 404 });
   return new Response(file.csv, {
     headers: {

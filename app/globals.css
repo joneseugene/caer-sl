@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
-/* CAER-SL design tokens. Flat, no shadows; yellow is the accent. */
+/* CAER-SL design tokens. Public pages are flat; the admin adds soft shadows. Yellow and blue are the accents. */
 @theme inline {
   --color-navy: #14233c;
   --color-navy-deep: #0e1a2e;
   --color-yellow: #f5c518;
   --color-yellow-strong: #e6b800;
   --color-yellow-soft: #fdf3c4;
-  --color-brand-green: #1f6f5c;
-  --color-green-soft: #eef5f2;
+  --color-blue: #1d4ed8;
+  --color-blue-soft: #eef3ff;
+  --color-green-soft: #eef5f2; /* success and growth only */
+  --color-success: #15703a;
   --color-muted: #4a5a70;
   --color-line: #e3e8ee;
   --color-line-strong: #c9d2dd;
@@ -16,6 +18,8 @@
   --color-surface: #f4f6f8;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
+
+  --shadow-card: var(--card-shadow, 0 0 #0000);
 
   --font-sans: var(--font-inter);
   --font-serif: var(--font-source-serif);
@@ -28,4 +32,45 @@ html {
 body {
   background: #ffffff;
   color: var(--color-navy);
+}
+
+/* The admin area: cards sit slightly above the page. */
+.admin-shell {
+  --card-shadow: 0 1px 2px rgb(14 26 46 / 0.05), 0 6px 16px -6px rgb(14 26 46 / 0.08);
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+
+/* No focus outline on form inputs. Buttons and links keep theirs. */
+@layer base {
+  input,
+  textarea,
+  select {
+    outline: none;
+  }
+}
+
+/* The page behind an open dialog doesn't scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: rgb(14 26 46 / 0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialog-in 160ms ease-out;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    translate: var(--dialog-from, 0 8px);
+  }
 }
