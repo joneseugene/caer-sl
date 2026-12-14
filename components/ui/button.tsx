@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "accent" | "outline" | "ghost" | "danger";
+type Variant = "primary" | "accent" | "outline" | "inverse" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
@@ -12,6 +12,8 @@ const variants: Record<Variant, string> = {
   primary: "bg-navy text-white hover:bg-navy-deep",
   accent: "bg-yellow text-navy hover:bg-yellow-strong",
   outline: "border border-line-strong text-navy hover:bg-surface",
+  /** An outline button on a navy background. */
+  inverse: "border border-white/40 text-white hover:bg-white/10 focus-visible:outline-white",
   ghost: "text-navy hover:bg-surface",
   danger: "bg-danger text-white hover:bg-danger/90",
 };

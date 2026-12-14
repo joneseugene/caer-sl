@@ -191,23 +191,3 @@ export function AudienceArt({ id, className }: { id: AudienceId; className?: str
     </svg>
   );
 }
-
-/** A campus under the hills, for the survey card. */
-export function HeroArt({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className={className}>
-      <path d="M0 0h400v170H0z" fill="var(--color-yellow-soft)" />
-      <circle cx="318" cy="48" r="22" fill={yellow} className="sm:max-lg:hidden" />
-      <path d="M0 118C50 66 96 64 146 104c36-40 84-52 130-12 40-26 84-20 124 10v68H0z" fill={blue} opacity="0.16" />
-      <path d="M0 140c70-28 130-26 200-10 74 16 138 12 200-8v48H0z" fill={blue} opacity="0.3" />
-      <Campus x={200} y={148} scale={1.35} />
-      {[58, 96, 306, 346].map((x, i) => (
-        <g key={x} transform={`translate(${x} 156)`}>
-          <path d="M0 0v-22" stroke={navy} strokeWidth="4" strokeLinecap="round" />
-          <circle cy="-32" r={i % 2 ? 13 : 17} fill="var(--color-success)" />
-        </g>
-      ))}
-      <path d="M0 156h400v14H0z" fill={navy} />
-    </svg>
-  );
-}

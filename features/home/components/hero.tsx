@@ -1,88 +1,59 @@
-import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { routes } from "@/config/routes";
-import { ButtonLink, Container, Icon } from "@/components/ui";
+import { ButtonLink, Container } from "@/components/ui";
 import { describeSchedule, nextSurvey, surveyStatus, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
 import { listSurveys } from "@/features/survey/server/survey";
-import { HeroArt } from "./audience-art";
 
 export function Hero() {
   return (
-    <Container className="grid items-center gap-10 py-12 md:py-18 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
-      <div className="flex min-w-0 flex-col gap-5">
-        <p className="text-sm font-semibold text-muted">{siteConfig.fullName}</p>
-        <h1 className="text-balance font-serif text-[clamp(36px,5.2vw,60px)] font-semibold leading-[1.08]">
-          Find out which universities{" "}
-          <span className="box-decoration-clone bg-[linear-gradient(transparent_62%,var(--color-yellow)_62%)]">deliver for you</span>
+    <section className="bg-navy text-white">
+      <Container className="flex flex-col items-center gap-6 py-16 text-center md:py-24 lg:py-28">
+        <p className="text-balance text-sm font-semibold text-white/75">{siteConfig.fullName}</p>
+        <h1 className="max-w-[1000px] text-balance font-serif text-[clamp(38px,6vw,68px)] font-semibold leading-[1.06]">
+          We measure what matters in <span className="text-yellow">Sierra Leone&apos;s universities</span>
         </h1>
-        <p className="max-w-[520px] text-[clamp(17px,2vw,19px)] text-muted">
-          We&apos;re building Sierra Leone&apos;s own university ranking: fair, open and based on facts.
+        <p className="max-w-[640px] text-balance text-[clamp(17px,2vw,20px)] leading-relaxed text-white/85">
+          CAER-SL gathers the facts from universities, graduates and employers, and uses them to help higher education get better for everyone.
         </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="#for-you" size="lg">
-            What&apos;s in it for you
+        <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <ButtonLink href={routes.survey} variant="accent" size="lg" className="focus-visible:outline-white">
+            Take the survey
           </ButtonLink>
-          <ButtonLink href="#ranking" size="lg" variant="outline">
-            How we rank
+          <ButtonLink href="#work" variant="inverse" size="lg">
+            What we do
           </ButtonLink>
         </div>
-      </div>
-      <Suspense fallback={<SurveyCardLink />}>
-        <SurveyCard />
-      </Suspense>
-    </Container>
+        {/* Holds its line while loading, so the page doesn't jump. */}
+        <p className="min-h-6 text-balance text-[15px] text-white/75">
+          <Suspense>
+            <SurveyStatus />
+          </Suspense>
+        </p>
+      </Container>
+    </section>
   );
 }
 
-/** What the card says depends on which surveys are open right now. */
-async function SurveyCard() {
+/** Says whether a survey is open right now. */
+async function SurveyStatus() {
   await connection();
   let surveys: SurveyInfo[];
   try {
     surveys = await listSurveys();
   } catch (error) {
-    // The home page still works when the database doesn't.
+    // The hero still works when the database doesn't.
     console.error(error);
-    return <SurveyCardLink />;
+    return null;
   }
   const now = new Date();
   const open = surveys.filter((s) => surveyStatus(s, now) === "open");
+  if (open.length > 1) return `${open.length} surveys are open now`;
   if (open.length === 1) {
     const [survey] = open;
-    return <SurveyCardLink tag="Open now" title={surveyTitle(survey)} text={survey.intro} note={survey.endsAt && describeSchedule(survey, "open")} />;
-  }
-  if (open.length > 1) {
-    return <SurveyCardLink tag="Open now" title={`${open.length} surveys are open`} text={open.map(surveyTitle).join(", ")} />;
+    return `Open now: ${surveyTitle(survey)}${survey.endsAt ? `. ${describeSchedule(survey, "open")}` : ""}`;
   }
   const next = nextSurvey(surveys, now);
-  return next ? (
-    <SurveyCardLink tag="Coming soon" title={surveyTitle(next)} text={describeSchedule(next, "scheduled")} action="See when it opens" />
-  ) : (
-    <SurveyCardLink tag="Closed" title="No survey is open right now" text="Thank you to everyone who took part." action="Surveys" />
-  );
-}
-
-type SurveyCardLinkProps = { tag?: string; title?: string; text?: string; note?: ReactNode; action?: string };
-
-function SurveyCardLink({ tag, title = "Our surveys", text, note, action = "Take the survey" }: SurveyCardLinkProps) {
-  return (
-    <Link
-      href={routes.survey}
-      className="group flex min-w-0 flex-col overflow-hidden sm:max-lg:flex-row rounded-2xl bg-yellow text-navy transition-colors hover:bg-yellow-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
-    >
-      <HeroArt className="h-40 w-full sm:max-lg:h-auto sm:max-lg:w-2/5" />
-      <span className="flex min-h-52 min-w-0 flex-col gap-3 p-6 sm:p-7 sm:max-lg:min-h-60 sm:max-lg:flex-1">
-        {tag && <span className="self-start rounded bg-navy px-2.5 py-1 text-xs font-bold text-yellow">{tag}</span>}
-        <span className="font-serif text-[clamp(24px,3vw,28px)] font-semibold leading-tight">{title}</span>
-        {text && <span className="text-base">{text}</span>}
-        {note && <span className="text-sm font-semibold">{note}</span>}
-        <span className="mt-auto flex items-center gap-2 pt-1.5 font-bold">
-          {action}
-          <Icon name="arrowRight" size={20} className="transition-transform group-hover:translate-x-1" />
-        </span>
-      </span>
-    </Link>
-  );
+  return next ? `Coming soon: ${surveyTitle(next)}. ${describeSchedule(next, "scheduled")}` : "No survey is open right now";
 }
