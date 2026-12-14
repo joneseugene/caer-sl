@@ -6,7 +6,7 @@ import { ButtonLink, Card, Container, Icon, Skeleton } from "@/components/ui";
 import { SectionForm, SurveyClosed } from "@/features/survey";
 import type { SurveySection } from "@/features/survey/questionnaire";
 import { formatMoment } from "@/features/survey/questionnaire/schedule";
-import { getRespondentSession } from "@/features/survey/server/respondent-session";
+import { getRespondentSession, mustAgreeFirst } from "@/features/survey/server/respondent-session";
 import { findSurveyOfSection, getOpenSection } from "@/features/survey/server/survey";
 
 type Props = PageProps<"/survey/[section]">;
@@ -59,10 +59,10 @@ async function Section({ params }: Pick<Props, "params">) {
 /** Only someone who confirmed consent and email for this section sees the form. */
 async function SectionGate({ section }: { section: SurveySection }) {
   const session = await getRespondentSession();
-  if (session?.section !== section.slug) {
+  if (session?.section !== section.slug || (await mustAgreeFirst(session))) {
     return (
       <Card className="flex flex-col items-start gap-3">
-        <p className="font-semibold">Before you start, please confirm your consent and email.</p>
+        <p className="font-semibold">Before you start, please confirm your agreement and email.</p>
         <p className="text-muted">It takes a few seconds and makes sure each person answers once.</p>
         <ButtonLink href={routes.surveyStart(section.slug)}>Continue</ButtonLink>
       </Card>

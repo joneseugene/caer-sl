@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Card, Icon, Meter } from "@/components/ui";
 import { routes } from "@/config/routes";
 import type { Answers } from "@/features/survey/questionnaire";
+import { legalKinds, legalTitles } from "@/features/legal/documents";
 import { visibleQuestions } from "@/features/survey/questionnaire/visibility";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/dates";
@@ -15,7 +16,7 @@ export async function ResponseDetail({ params }: { params: Promise<{ id: string 
   const { id } = await params;
   const response = await getResponse(id);
   if (!response?.section) notFound();
-  const { answers, progress, section } = response;
+  const { agreement, answers, progress, section } = response;
   const asked = new Set(visibleQuestions(section, answers as Answers));
   // Questions switched off since then are listed only if they were answered.
   const parts = section.parts
@@ -35,6 +36,23 @@ export async function ResponseDetail({ params }: { params: Promise<{ id: string 
         </span>
       ),
     },
+    {
+      label: "Agreed to",
+      value: agreement ? (
+        <>
+          {legalKinds
+            .filter((kind) => agreement.versions[kind])
+            .map((kind) => (
+              <span key={kind} className="block">
+                {legalTitles[kind]}, version {agreement.versions[kind]}
+              </span>
+            ))}
+          <span className="block text-[13px] font-normal text-muted">{formatDateTime(agreement.agreedAt)}</span>
+        </>
+      ) : (
+        "Not recorded"
+      ),
+    },
   ];
 
   return (
@@ -50,7 +68,7 @@ export async function ResponseDetail({ params }: { params: Promise<{ id: string 
         description={<span className="break-all font-mono text-[13px]">{response.id}</span>}
       />
       <Card padding="md" className="mb-4">
-        <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
           {facts.map((f) => (
             <div key={f.label}>
               <dt className="mb-1 text-[13px] text-muted">{f.label}</dt>

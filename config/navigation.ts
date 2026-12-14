@@ -34,6 +34,7 @@ export const adminNav: AdminNavGroup[] = [
       { label: "Surveys", href: routes.admin.surveys, icon: "clipboard" },
       { label: "Universities", href: routes.admin.universities, icon: "university" },
       { label: "Partners", href: routes.admin.partners, icon: "briefcase" },
+      { label: "Terms & privacy", href: routes.admin.legal, icon: "shield" },
       { label: "Users", href: routes.admin.users, icon: "family" },
     ],
   },

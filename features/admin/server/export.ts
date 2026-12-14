@@ -1,4 +1,5 @@
 import "server-only";
+import { listAgreementsOfSection } from "@/features/legal/server/legal";
 import { findSection } from "@/features/survey/questionnaire";
 import { csvEscape, toCsvColumns } from "@/features/survey/questionnaire/format";
 import { MAX_SEARCH, readParam, type RawParams } from "@/lib/list-params";
@@ -16,17 +17,17 @@ export async function exportSectionCsv(slug: string, raw: RawParams): Promise<{ 
     ...toSubmissionFilter(parseResponseFilters(raw, survey), new Date(), readParam(raw, "q").slice(0, MAX_SEARCH)),
     sections: [section.slug],
   };
-  const rows = await repository.list(filter, {
-    sort: "submitted",
-    direction: "desc",
-    limit: 100_000,
-    offset: 0,
-  });
+  const [rows, agreements] = await Promise.all([
+    repository.list(filter, { sort: "submitted", direction: "desc", limit: 100_000, offset: 0 }),
+    listAgreementsOfSection(section.slug),
+  ]);
   const columns = toCsvColumns(section);
-  const header = ["reference", "submitted_at", ...columns.map((c) => c.header)];
-  const lines = rows.map((r) =>
-    [r.id, r.submittedAt.toISOString(), ...columns.map((c) => c.read(r.answers))].map(csvEscape).join(","),
-  );
+  const header = ["reference", "submitted_at", "agreed_at", "terms_version", "privacy_version", ...columns.map((c) => c.header)];
+  const lines = rows.map((r) => {
+    const agreement = agreements.get(r.id);
+    const agreed = [agreement?.agreedAt.toISOString(), agreement?.versions.terms, agreement?.versions.privacy].map((v) => String(v ?? ""));
+    return [r.id, r.submittedAt.toISOString(), ...agreed, ...columns.map((c) => c.read(r.answers))].map(csvEscape).join(",");
+  });
   return {
     filename: `${info.slug}-section-${section.letter.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`,
     csv: "﻿" + [header.map(csvEscape).join(","), ...lines].join("\r\n"),

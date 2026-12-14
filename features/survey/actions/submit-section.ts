@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { routes } from "@/config/routes";
 import { validateAnswers } from "../questionnaire/validate";
-import { endRespondentSession, getRespondentSession } from "../server/respondent-session";
+import { endRespondentSession, getRespondentSession, mustAgreeFirst } from "../server/respondent-session";
 import { DuplicateSubmissionError, getSubmissionRepository } from "../server/submission-repository";
 import { getOpenSection, getSurvey } from "../server/survey";
 
@@ -25,11 +25,12 @@ export async function submitSection(_prev: SubmitSectionState, formData: FormDat
   const { survey, section } = open;
 
   const session = await getRespondentSession();
-  if (!session || session.section !== section.slug) {
+  // Someone who began before there was anything to agree to has to agree now.
+  if (!session || session.section !== section.slug || (await mustAgreeFirst(session))) {
     return {
       status: "error",
       code: "restart",
-      message: "Your session has expired. Your answers are saved on this device; confirm your email again to submit them.",
+      message: "Please confirm your details again before you submit. Your answers are saved on this device.",
     };
   }
 
@@ -50,7 +51,7 @@ export async function submitSection(_prev: SubmitSectionState, formData: FormDat
   }
 
   try {
-    await getSubmissionRepository(await getSurvey(survey.id)).create({ section: section.slug, emailHash: session.emailHash, answers: result.data });
+    await getSubmissionRepository(await getSurvey(survey.id)).create({ section: section.slug, emailHash: session.emailHash, agreementId: session.agreementId ?? null, answers: result.data });
   } catch (error) {
     if (error instanceof DuplicateSubmissionError) {
       return { status: "error", code: "duplicate", message: `This email has already completed the ${section.title} section. Thank you for taking part.` };

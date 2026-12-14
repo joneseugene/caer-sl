@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { routes } from "@/config/routes";
 import { Container } from "@/components/ui";
+import { LegalLinks } from "@/features/legal/legal-links";
 import { PoweredBy } from "./powered-by";
 
 export function SiteFooter() {
@@ -24,7 +26,12 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <Container className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-4 text-sm">
           <p>{siteConfig.fullName}</p>
-          <PoweredBy linkClassName="text-yellow" />
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
+            <Suspense>
+              <LegalLinks className="hover:text-white hover:underline" />
+            </Suspense>
+            <PoweredBy linkClassName="text-yellow" />
+          </div>
         </Container>
       </div>
     </footer>

@@ -2,6 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { sealData, unsealData } from "iron-session";
+import { listCurrentVersions } from "@/features/legal/server/legal";
 import { getSessionSecret } from "@/lib/server/env";
 
 /**
@@ -15,6 +16,8 @@ type RespondentSession = {
   section: string;
   /** Missing in sessions from before it was kept. */
   email?: string;
+  /** The record of what they agreed to. Missing when nothing was published to agree to. */
+  agreementId?: string;
 };
 
 const COOKIE = "caer_respondent";
@@ -45,6 +48,11 @@ export async function getRespondentSession(): Promise<RespondentSession | null> 
   } catch {
     return null;
   }
+}
+
+/** True for someone who began without agreeing, now that there is something to agree to. */
+export async function mustAgreeFirst(session: RespondentSession) {
+  return !session.agreementId && (await listCurrentVersions()).length > 0;
 }
 
 export async function endRespondentSession() {

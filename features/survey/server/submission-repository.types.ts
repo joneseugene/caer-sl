@@ -7,6 +7,8 @@ export type Submission = {
   emailHash: string;
   answers: Record<string, unknown>;
   submittedAt: Date;
+  /** The record of what the person agreed to. Null when nothing was published yet. */
+  agreementId: string | null;
 };
 
 export type NewSubmission = Omit<Submission, "id" | "submittedAt">;

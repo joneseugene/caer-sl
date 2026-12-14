@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Fragment, useActionState, useMemo, useState } from "react";
 import { Alert, Button, Checkbox, Field, FieldError, Icon } from "@/components/ui";
+import { routes } from "@/config/routes";
+import { agreementKey, legalTitles, type LegalVersion } from "@/features/legal/documents";
 import { useFormValidation } from "@/hooks/use-form-validation";
 import { useFreshOnReturn } from "@/hooks/use-fresh-on-return";
 import { cn } from "@/lib/cn";
@@ -11,7 +13,7 @@ import type { SectionInfo } from "../questionnaire";
 import { startSurveySchema, type StartSurveyField } from "../schemas/start-survey";
 
 /** Step 1 "Who are you?", then step 2 tailored to the choice: consent, email, begin. */
-type StartSurveyFormProps = { sections: SectionInfo[]; consent: string; initialSection?: string };
+type StartSurveyFormProps = { sections: SectionInfo[]; consent: string; /** The terms and policy to agree to. */ versions: LegalVersion[]; initialSection?: string };
 
 export function StartSurveyForm(props: StartSurveyFormProps) {
   // The next person on this device must not find the last person's email.
@@ -19,13 +21,14 @@ export function StartSurveyForm(props: StartSurveyFormProps) {
   return <StartForm key={`${visit}:${props.initialSection}`} {...props} />;
 }
 
-function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormProps) {
+function StartForm({ sections, consent, versions, initialSection = "" }: StartSurveyFormProps) {
   const getSection = (slug: string) => sections.find((s) => s.slug === slug);
   const [state, formAction, pending] = useActionState(
     startSurvey,
     initialFormState as FormState<StartSurveyField>,
   );
-  const { errors, onSubmit, clearError } = useFormValidation(startSurveySchema, state);
+  const schema = useMemo(() => startSurveySchema(versions.length > 0), [versions.length]);
+  const { errors, onSubmit, clearError } = useFormValidation(schema, state);
   const [picked, setPicked] = useState<string>(state.values?.section ?? (getSection(initialSection) ? initialSection : ""));
   const section = getSection(picked);
 
@@ -50,7 +53,8 @@ function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormPr
                   type="radio"
                   name="section"
                   value={s.slug}
-                  checked={on}
+                  // Not `checked`: the form is reset after each try, and goes back to this.
+                  defaultChecked={on}
                   onChange={() => {
                     setPicked(s.slug);
                     clearError("section");
@@ -101,10 +105,22 @@ function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormPr
             <Checkbox
               name="consent"
               required
+              defaultChecked={state.values?.consent === "on"}
               label="I have read the statement and I agree to take part."
               error={errors.consent}
               onChange={() => clearError("consent")}
             />
+
+            <input type="hidden" name="versions" value={agreementKey(versions)} />
+            {versions.length > 0 && (
+              <Checkbox
+                name="agree"
+                required
+                label={<AgreementLabel versions={versions} />}
+                error={errors.agree}
+                onChange={() => clearError("agree")}
+              />
+            )}
 
             <div className="flex flex-wrap items-start gap-3">
               <Field
@@ -130,6 +146,25 @@ function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormPr
         )}
       </section>
     </form>
+  );
+}
+
+/** The links open in a new tab, so nothing filled in here is lost. */
+function AgreementLabel({ versions }: { versions: LegalVersion[] }) {
+  return (
+    <>
+      I have read and agree to the{" "}
+      {versions.map(({ kind }, i) => (
+        <Fragment key={kind}>
+          {i > 0 && " and the "}
+          <a href={routes.legal[kind]} target="_blank" className="font-semibold text-blue underline underline-offset-2">
+            {legalTitles[kind]}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </Fragment>
+      ))}
+      .
+    </>
   );
 }
 
