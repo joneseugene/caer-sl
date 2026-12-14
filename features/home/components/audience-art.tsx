@@ -192,22 +192,26 @@ export function AudienceArt({ id, className }: { id: AudienceId; className?: str
   );
 }
 
-/** A campus under the hills, for the survey card. */
+/** Graduates, a parent and a child outside a campus under the hills. */
 export function HeroArt({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className={className}>
-      <path d="M0 0h400v170H0z" fill="var(--color-yellow-soft)" />
-      <circle cx="318" cy="48" r="22" fill={yellow} className="sm:max-lg:hidden" />
-      <path d="M0 118C50 66 96 64 146 104c36-40 84-52 130-12 40-26 84-20 124 10v68H0z" fill={blue} opacity="0.16" />
-      <path d="M0 140c70-28 130-26 200-10 74 16 138 12 200-8v48H0z" fill={blue} opacity="0.3" />
-      <Campus x={200} y={148} scale={1.35} />
-      {[58, 96, 306, 346].map((x, i) => (
-        <g key={x} transform={`translate(${x} 156)`}>
-          <path d="M0 0v-22" stroke={navy} strokeWidth="4" strokeLinecap="round" />
-          <circle cy="-32" r={i % 2 ? 13 : 17} fill="var(--color-success)" />
+    <svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className={className}>
+      <path d="M0 0h480v270H0z" fill="var(--color-blue-soft)" />
+      <circle cx="368" cy="62" r="28" fill={yellow} />
+      <path d="M0 176C60 100 116 96 176 158c44-60 100-78 156-18 48-38 100-30 148 14v116H0z" fill={blue} opacity="0.16" />
+      <path d="M0 208c84-40 156-36 240-14 88 22 166 16 240-12v88H0z" fill={blue} opacity="0.28" />
+      <Campus x={240} y={240} scale={1.9} />
+      {[24, 456].map((x) => (
+        <g key={x} transform={`translate(${x} 250)`}>
+          <path d="M0 0v-44" stroke={navy} strokeWidth="5" strokeLinecap="round" />
+          <circle cy="-62" r="27" fill="var(--color-success)" />
         </g>
       ))}
-      <path d="M0 156h400v14H0z" fill={navy} />
+      <Person x={88} y={164} scale={1.1} body={yellow} cap />
+      <Person x={152} y={177} scale={0.94} body={blue} cap />
+      <Person x={392} y={164} scale={1.1} body={blue} />
+      <Person x={338} y={196} scale={0.7} body={yellow} />
+      <path d="M0 250h480v20H0z" fill="var(--color-success)" />
     </svg>
   );
 }
