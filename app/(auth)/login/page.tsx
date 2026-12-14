@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthCard, LoginForm } from "@/features/auth";
 
-export const metadata: Metadata = { title: "Admin sign in" };
+export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <AuthCard title="Admin sign in" description="For CAER-SL staff only. Survey respondents don't need an account.">
+    <AuthCard title="Sign in" description="For CAER-SL staff and reviewers. Survey respondents don't need an account.">
       <Suspense fallback={<LoginForm />}>
         <LoginFormWithParams searchParams={searchParams} />
       </Suspense>

@@ -8,15 +8,30 @@ import { AdminFooter } from "./admin-footer";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
-export type ShellAdmin = { name: string; email: string };
+import type { UserRole } from "@/lib/user-roles";
+import type { SurveyStatus } from "@/features/survey/questionnaire/schedule";
+
+export type ShellUser = { name: string; email: string; role: UserRole };
+
+/** A survey this person can switch to. */
+export type ShellSurvey = { id: string; slug: string; title: string; status: SurveyStatus; schedule: string };
 
 /** What the sidebar needs to know about a survey section. */
 export type ShellSection = { slug: string; letter: string; title: string; active: boolean };
 
-type ShellFrameProps = { admin: ShellAdmin; sections: readonly ShellSection[]; initiallyCollapsed: boolean; children: ReactNode };
+/** What the sidebar shows, whether it is fixed or a drawer. */
+export type ShellData = {
+  user: ShellUser;
+  surveys: readonly ShellSurvey[];
+  current: ShellSurvey | undefined;
+  /** The current survey's sections. */
+  sections: readonly ShellSection[];
+};
+
+type ShellFrameProps = ShellData & { initiallyCollapsed: boolean; children: ReactNode };
 
 /** Holds the sidebar's state: collapsed or full on large screens, a drawer on small ones. */
-export function ShellFrame({ admin, sections, initiallyCollapsed, children }: ShellFrameProps) {
+export function ShellFrame({ initiallyCollapsed, children, ...data }: ShellFrameProps) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -40,11 +55,11 @@ export function ShellFrame({ admin, sections, initiallyCollapsed, children }: Sh
           collapsed ? "w-18" : "w-66",
         )}
       >
-        <Sidebar sections={sections} collapsed={collapsed} />
+        <Sidebar {...data} collapsed={collapsed} />
       </aside>
       <Modal open={drawerOpen} onClose={() => setDrawerOpen(false)} placement="left" aria-label="Admin menu">
         <div className="relative h-full">
-          <Sidebar sections={sections} collapsed={false} onNavigate={() => setDrawerOpen(false)} />
+          <Sidebar {...data} collapsed={false} onNavigate={() => setDrawerOpen(false)} />
           <Button
             variant="ghost"
             size="icon"
@@ -58,7 +73,8 @@ export function ShellFrame({ admin, sections, initiallyCollapsed, children }: Sh
       </Modal>
       <div className="flex min-w-0 flex-1 flex-col bg-surface">
         <Topbar
-          admin={admin}
+          user={data.user}
+          survey={data.current}
           collapsed={collapsed}
           onToggleSidebar={toggleCollapsed}
           onOpenMenu={() => setDrawerOpen(true)}

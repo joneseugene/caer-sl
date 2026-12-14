@@ -7,6 +7,7 @@ import { sectionD } from "./questions/d-government-employers";
 import { sectionE } from "./questions/e-families";
 import { sectionF } from "./questions/f-professional-bodies";
 import { seedSections } from "./sections";
+import { seedSurvey } from "./survey";
 import type { SeedQuestion } from "./types";
 
 const questionnaires = [sectionA, sectionB, sectionC, sectionD, sectionE, sectionF];
@@ -24,7 +25,7 @@ const partId = (section: number, part: number) => `00000000-0000-4000-8000-00000
 export function seedRows(): SurveyRows {
   const rows: SurveyRows = { sections: [], parts: [], questions: [], options: [] };
   seedSections.forEach((info, s) => {
-    rows.sections.push({ ...info, position: s, active: true });
+    rows.sections.push({ ...info, surveyId: seedSurvey.id, position: s, active: true });
     const { parts } = questionnaires.find((q) => q.section === info.slug)!;
     parts.forEach((part, p) => {
       const id = partId(s + 1, p + 1);

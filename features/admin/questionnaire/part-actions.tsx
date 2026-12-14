@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button, ConfirmDialog, Dialog, Icon, TextInput } from "@/components/ui";
 import { deletePartAction, movePartAction, savePartAction } from "./actions";
 import { MoveButtons } from "./move-buttons";
-import { useChange } from "./use-change";
+import { useChange } from "../shared/use-change";
 
 type PartDialogProps = { slug: string; part?: { id: string; title: string } };
 

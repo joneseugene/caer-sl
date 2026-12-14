@@ -3,15 +3,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { routes } from "@/config/routes";
 import { ButtonLink, Card, Container, Icon, Skeleton } from "@/components/ui";
-import { SectionForm } from "@/features/survey";
+import { SectionForm, SurveyClosed } from "@/features/survey";
 import type { SurveySection } from "@/features/survey/questionnaire";
+import { formatMoment } from "@/features/survey/questionnaire/schedule";
 import { getRespondentSession } from "@/features/survey/server/respondent-session";
-import { getOpenSection } from "@/features/survey/server/survey";
+import { findSurveyOfSection, getOpenSection } from "@/features/survey/server/survey";
 
 type Props = PageProps<"/survey/[section]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const section = await getOpenSection((await params).section);
+  const section = (await getOpenSection((await params).section))?.section;
   return { title: section ? `Section ${section.letter}: ${section.title}` : "Survey" };
 }
 
@@ -26,8 +27,14 @@ export default function SurveySectionPage({ params }: Props) {
 }
 
 async function Section({ params }: Pick<Props, "params">) {
-  const section = await getOpenSection((await params).section);
-  if (!section) notFound();
+  const { section: slug } = await params;
+  const open = await getOpenSection(slug);
+  if (!open) {
+    const closed = await findSurveyOfSection(slug);
+    if (!closed?.published) notFound();
+    return <SurveyClosed survey={closed} />;
+  }
+  const { survey, section } = open;
 
   return (
     <>
@@ -41,6 +48,7 @@ async function Section({ params }: Pick<Props, "params">) {
         <div>
           <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-blue">Section {section.letter}</p>
           <h1 className="font-serif text-[clamp(28px,4vw,40px)] font-semibold leading-tight">{section.title}</h1>
+          {survey.endsAt && <p className="text-[15px] text-muted">Submit before {formatMoment(survey.endsAt)}.</p>}
         </div>
       </header>
       <SectionGate section={section} />

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, lt, min, or, sql, type SQL } from "drizzle-orm";
 import { isUniqueViolation, schema, type Database } from "@/lib/db/client";
+import { isUuid } from "@/lib/validation";
 import {
   DuplicateSubmissionError,
   type NewSubmission,
@@ -30,10 +31,12 @@ const sectionOrder = (slugs: readonly string[]) =>
     ? sql`case ${t.section} ${sql.join(slugs.map((slug, i) => sql`when ${literal(slug)} then ${sql.raw(String(i))}`), sql` `)} end`
     : sql`${t.section}`;
 
-function where(region: SQL, filter: SubmissionFilter = {}): SQL | undefined {
+function where(keys: SurveyKeys, region: SQL, filter: SubmissionFilter = {}): SQL | undefined {
   const search = filter.search?.trim();
   const pattern = search && `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   return and(
+    // Always: only this survey's sections. With none, nothing matches.
+    inArray(t.section, [...keys.sections]),
     filter.sections?.length ? inArray(t.section, [...filter.sections]) : undefined,
     filter.regions?.length ? inArray(region, [...filter.regions]) : undefined,
     filter.from ? gte(t.submittedAt, filter.from) : undefined,
@@ -61,7 +64,7 @@ export class PostgresSubmissionRepository implements SubmissionRepository {
     keys: SurveyKeys,
   ) {
     this.region = firstAnswer(keys.region);
-    this.where = (filter) => where(this.region, filter);
+    this.where = (filter) => where(keys, this.region, filter);
     this.sortColumns = {
       submitted: sql`${t.submittedAt}`,
       section: sectionOrder(keys.sections),
@@ -91,8 +94,8 @@ export class PostgresSubmissionRepository implements SubmissionRepository {
   }
 
   async findById(id: string) {
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
-    const [row] = await this.db.select().from(t).where(eq(t.id, id)).limit(1);
+    if (!isUuid(id)) return null;
+    const [row] = await this.db.select().from(t).where(and(eq(t.id, id), this.where())).limit(1);
     return (row as Submission | undefined) ?? null;
   }
 

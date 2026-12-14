@@ -1,4 +1,4 @@
-import { allQuestions, optionLabel } from "./index";
+import { allQuestions, optionLabel, originalKey } from "./index";
 import { OTHER, otherKey, type Question, type SurveySection, type TableRowValue } from "./types";
 
 type Answers = Record<string, unknown>;
@@ -30,29 +30,31 @@ export function toCsvColumns(section: SurveySection): { key: string; header: str
   const cols: { key: string; header: string; read: (a: Answers) => string }[] = [];
   for (const question of allQuestions(section)) {
     const id = question.id;
+    // The same question has the same heading in every round of a survey.
+    const name = originalKey(id);
     if (question.type === "ratingGrid") {
       for (const item of question.options) {
-        cols.push({ key: `${id}:${item.value}`, header: `${id} ${item.label}`, read: (a) => String((a[id] as Record<string, string> | undefined)?.[item.value] ?? "") });
+        cols.push({ key: `${id}:${item.value}`, header: `${name} ${item.label}`, read: (a) => String((a[id] as Record<string, string> | undefined)?.[item.value] ?? "") });
       }
     } else if (question.type === "table" && !question.openRows) {
       for (const row of question.options) {
         for (const col of question.columns) {
           cols.push({
             key: `${id}:${row.value}:${col.id}`,
-            header: `${id} ${row.label} - ${col.label}`,
+            header: `${name} ${row.label} - ${col.label}`,
             read: (a) => String((a[id] as Record<string, TableRowValue> | undefined)?.[row.value]?.[col.id] ?? ""),
           });
         }
       }
     } else if (question.type === "table") {
-      cols.push({ key: id, header: `${id} (rows as JSON)`, read: (a) => (a[id] ? JSON.stringify(a[id]) : "") });
+      cols.push({ key: id, header: `${name} (rows as JSON)`, read: (a) => (a[id] ? JSON.stringify(a[id]) : "") });
     } else if (question.type === "multi") {
-      cols.push({ key: id, header: id, read: (a) => (Array.isArray(a[id]) ? (a[id] as string[]).map((v) => optionLabel(question, v)).join("; ") : "") });
+      cols.push({ key: id, header: name, read: (a) => (Array.isArray(a[id]) ? (a[id] as string[]).map((v) => optionLabel(question, v)).join("; ") : "") });
     } else {
-      cols.push({ key: id, header: id, read: (a) => optionLabel(question, String(a[id] ?? "")) });
+      cols.push({ key: id, header: name, read: (a) => optionLabel(question, String(a[id] ?? "")) });
     }
     if ((question.type === "single" || question.type === "multi") && question.other) {
-      cols.push({ key: otherKey(id), header: `${id} other`, read: (a) => String(a[otherKey(id)] ?? "") });
+      cols.push({ key: otherKey(id), header: `${name} other`, read: (a) => String(a[otherKey(id)] ?? "") });
     }
   }
   return cols;

@@ -1,6 +1,7 @@
 import { Dropdown, Icon } from "@/components/ui";
 import { logout } from "@/features/auth";
-import type { ShellAdmin } from "./shell-frame";
+import { roleInfo } from "../users/roles";
+import type { ShellUser } from "./shell-frame";
 
 const initials = (name: string) =>
   name
@@ -11,17 +12,18 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-/** The signed-in admin's initials. Their name and email are in the dropdown. */
-export function UserMenu({ admin }: { admin: ShellAdmin }) {
+/** The signed-in person's initials. Their name, email and role are in the dropdown. */
+export function UserMenu({ user }: { user: ShellUser }) {
   return (
     <Dropdown
       label="Your account"
-      trigger={initials(admin.name)}
+      trigger={initials(user.name)}
       triggerClassName="flex size-10 items-center justify-center rounded-full bg-blue-soft text-sm font-semibold text-blue"
     >
       <div className="border-b border-line px-4 py-3">
-        <p className="break-words text-sm font-semibold">{admin.name}</p>
-        <p className="break-words text-sm text-muted">{admin.email}</p>
+        <p className="break-words text-sm font-semibold">{user.name}</p>
+        <p className="break-words text-sm text-muted">{user.email}</p>
+        <p className="mt-1.5 text-[13px] font-medium text-blue">{roleInfo[user.role].name}</p>
       </div>
       <form action={logout} className="p-1.5">
         <button

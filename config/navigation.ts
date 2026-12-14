@@ -6,7 +6,7 @@ export type NavItem = {
   href: string;
 };
 
-export type AdminNavGroup = { label: string; items: (NavItem & { icon: IconName })[] };
+export type AdminNavGroup = { label: string; items: (NavItem & { icon: IconName })[]; /** Hidden from reviewers. */ adminOnly?: boolean };
 
 /** Public site header. Hash links point at sections of the home page. */
 export const publicNav: NavItem[] = [
@@ -22,13 +22,16 @@ export const adminNav: AdminNavGroup[] = [
     items: [
       { label: "Dashboard", href: routes.admin.dashboard, icon: "dashboard" },
       { label: "Analytics", href: routes.admin.analytics, icon: "chart" },
+      { label: "Responses", href: routes.admin.responses, icon: "inbox" },
     ],
   },
   {
-    label: "Survey",
+    label: "Manage",
+    adminOnly: true,
     items: [
       { label: "Questionnaire", href: routes.admin.questionnaire, icon: "list" },
-      { label: "Responses", href: routes.admin.responses, icon: "inbox" },
+      { label: "Surveys", href: routes.admin.surveys, icon: "clipboard" },
+      { label: "Users", href: routes.admin.users, icon: "family" },
     ],
   },
 ];

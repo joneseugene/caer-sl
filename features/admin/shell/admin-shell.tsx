@@ -1,18 +1,30 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui";
-import type { CurrentAdmin } from "@/features/auth/server";
-import { getSurvey } from "@/features/survey/server/survey";
+import type { CurrentUser } from "@/features/auth/server";
+import { describeSchedule, surveyStatus, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
 import { SIDEBAR_COOKIE } from "../constants";
-import { ShellFrame } from "./shell-frame";
+import { getCurrentSurvey, listMySurveys } from "../server/survey-access";
+import { ShellFrame, type ShellSurvey } from "./shell-frame";
+
+function toShellSurvey(survey: SurveyInfo): ShellSurvey {
+  const status = surveyStatus(survey, new Date());
+  return { id: survey.id, slug: survey.slug, title: surveyTitle(survey), status, schedule: describeSchedule(survey, status) };
+}
 
 /** Sidebar, top bar and content area for every admin page. */
-export async function AdminShell({ admin, children }: { admin: CurrentAdmin; children: ReactNode }) {
-  const [jar, survey] = await Promise.all([cookies(), getSurvey()]);
+export async function AdminShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
+  const [jar, surveys, current] = await Promise.all([cookies(), listMySurveys(), getCurrentSurvey()]);
   const collapsed = jar.get(SIDEBAR_COOKIE)?.value === "collapsed";
-  const sections = survey.map(({ slug, letter, title, active }) => ({ slug, letter, title, active }));
+  const sections = (current?.survey ?? []).map(({ slug, letter, title, active }) => ({ slug, letter, title, active }));
   return (
-    <ShellFrame admin={{ name: admin.name, email: admin.email }} sections={sections} initiallyCollapsed={collapsed}>
+    <ShellFrame
+      user={{ name: user.name, email: user.email, role: user.role }}
+      surveys={surveys.map(toShellSurvey)}
+      current={current ? toShellSurvey(current.info) : undefined}
+      sections={sections}
+      initiallyCollapsed={collapsed}
+    >
       {children}
     </ShellFrame>
   );

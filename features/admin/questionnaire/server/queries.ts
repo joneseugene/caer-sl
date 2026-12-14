@@ -2,8 +2,7 @@ import "server-only";
 import { aliasedTable, and, asc, count, eq, exists, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { requireAdmin } from "@/features/auth/server";
 import { allQuestions, questionTypes, type QuestionType } from "@/features/survey/questionnaire";
-import { getSubmissionRepository } from "@/features/survey/server/submission-repository";
-import { getSurvey } from "@/features/survey/server/survey";
+import { getCurrentSurvey, getResultsOfSection, requireResults } from "../../server/survey-access";
 import { getDb, schema } from "@/lib/db/client";
 import { clampPage, readOptions, type ListParams, type Page, type RawParams } from "@/lib/list-params";
 
@@ -12,7 +11,8 @@ const { surveyOptions: options, surveyParts: parts, surveyQuestions: questions, 
 /** Every section with its size and how many responses it has. */
 export async function listSections() {
   await requireAdmin();
-  const [survey, responses] = await Promise.all([getSurvey(), getSubmissionRepository().then((r) => r.countBySection())]);
+  const { survey, repository } = await requireResults();
+  const responses = await repository.countBySection();
   return survey.map((section) => ({
     section,
     questions: allQuestions(section).filter((q) => q.active).length,
@@ -25,9 +25,10 @@ export type SectionSummary = Awaited<ReturnType<typeof listSections>>[number];
 /** One section with how many answers each question has. */
 export async function getSectionForEditing(slug: string) {
   await requireAdmin();
-  const [survey, repository] = await Promise.all([getSurvey(), getSubmissionRepository()]);
-  const section = survey.find((s) => s.slug === slug);
+  const results = await getResultsOfSection(slug);
+  const section = results?.survey.find((s) => s.slug === slug);
   if (!section) return null;
+  const { repository } = results!;
   const filter = { sections: [slug] };
   const [answers, responses] = await Promise.all([repository.countAnswersByQuestion(filter), repository.count(filter)]);
   return { section, answers, responses };
@@ -46,7 +47,7 @@ export type QuestionListFilters = {
 };
 
 export async function parseQuestionFilters(raw: RawParams): Promise<QuestionListFilters> {
-  const survey = await getSurvey();
+  const { survey } = await requireResults();
   return {
     sections: readOptions(raw, "section", survey.map((s) => s.slug)),
     types: readOptions(raw, "type", questionTypes),
@@ -78,13 +79,15 @@ export async function listAllQuestions(
 ): Promise<Page<QuestionListRow>> {
   await requireAdmin();
   const db = getDb();
-  if (!db) return { rows: [], total: 0, page: 1, pageSize: list.pageSize };
+  const current = await getCurrentSurvey();
+  if (!db || !current) return { rows: [], total: 0, page: 1, pageSize: list.pageSize };
 
   const pattern = list.search && `%${list.search.replace(/[\\%_]/g, "\\$&")}%`;
   const active = sql<boolean>`(${questions.active} and ${sections.active})`;
   const only = <T extends string>(picked: T[], value: T, condition: SQL) =>
     picked.length === 1 ? (picked[0] === value ? condition : sql`not (${condition})`) : undefined;
   const where = and(
+    eq(sections.surveyId, current.info.id),
     filters.sections.length ? inArray(sections.slug, filters.sections) : undefined,
     filters.types.length ? inArray(questions.type, filters.types) : undefined,
     only(filters.statuses, "active", active),

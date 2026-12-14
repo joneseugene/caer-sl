@@ -7,12 +7,11 @@ import { useFreshOnReturn } from "@/hooks/use-fresh-on-return";
 import { cn } from "@/lib/cn";
 import { initialFormState, type FormState } from "@/lib/form";
 import { startSurvey } from "../actions/start-survey";
-import { consentStatement } from "../data/consent";
 import type { SectionInfo } from "../questionnaire";
 import { startSurveySchema, type StartSurveyField } from "../schemas/start-survey";
 
 /** Step 1 "Who are you?", then step 2 tailored to the choice: consent, email, begin. */
-type StartSurveyFormProps = { sections: SectionInfo[]; initialSection?: string };
+type StartSurveyFormProps = { sections: SectionInfo[]; consent: string; initialSection?: string };
 
 export function StartSurveyForm(props: StartSurveyFormProps) {
   // The next person on this device must not find the last person's email.
@@ -20,7 +19,7 @@ export function StartSurveyForm(props: StartSurveyFormProps) {
   return <StartForm key={`${visit}:${props.initialSection}`} {...props} />;
 }
 
-function StartForm({ sections, initialSection = "" }: StartSurveyFormProps) {
+function StartForm({ sections, consent, initialSection = "" }: StartSurveyFormProps) {
   const getSection = (slug: string) => sections.find((s) => s.slug === slug);
   const [state, formAction, pending] = useActionState(
     startSurvey,
@@ -96,7 +95,7 @@ function StartForm({ sections, initialSection = "" }: StartSurveyFormProps) {
               <summary className="cursor-pointer py-1 font-semibold text-blue">
                 Read the full consent statement
               </summary>
-              <p className="mt-2.5 leading-relaxed">{consentStatement}</p>
+              <p className="mt-2.5 leading-relaxed whitespace-pre-line">{consent}</p>
             </details>
 
             <Checkbox

@@ -11,6 +11,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import type { UserRole } from "../user-roles";
 
 /** One completed respondent section. The email is stored only as a keyed hash. */
 export const submissions = pgTable(
@@ -30,13 +31,16 @@ export const submissions = pgTable(
   ],
 );
 
-/** People who can sign in to the admin area. Create them with `npm run db:seed`. */
+/** People who can sign in to the admin area. Admins add them there; `npm run db:seed` creates the first one. */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   /** Stored lower-case. */
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  passwordHash: text("password_hash").notNull(),
+  /** Null until an invited person chooses a password. */
+  passwordHash: text("password_hash"),
+  /** "admin" manages everything; "reviewer" reads the results of the surveys in survey_reviewers. */
+  role: text("role").$type<UserRole>().notNull().default("reviewer"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -54,13 +58,53 @@ export const passwordResetTokens = pgTable(
   (t) => [index("password_reset_tokens_admin_idx").on(t.adminId)],
 );
 
+/* ---------- Surveys ---------- */
+
+export const surveys = pgTable("surveys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Used in links to the survey, so it never changes. */
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  /** Which round this is, e.g. "2026/27". */
+  edition: text("edition").notNull(),
+  headline: text("headline").notNull(),
+  intro: text("intro").notNull(),
+  /** What people agree to before they take part. */
+  consent: text("consent").notNull(),
+  minutes: integer("minutes").notNull(),
+  /** Off: a draft that only admins can see, whatever its dates. */
+  published: boolean("published").notNull().default(false),
+  /** Open from this moment. Null: as soon as it is published. */
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  /** Closed from this moment. Null: until someone ends it. */
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Which surveys a reviewer may see. Admins see them all. */
+export const surveyReviewers = pgTable(
+  "survey_reviewers",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    surveyId: uuid("survey_id")
+      .notNull()
+      .references(() => surveys.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.surveyId] }), index("survey_reviewers_survey_idx").on(t.surveyId)],
+);
+
 /* ---------- The questionnaire ---------- */
 
 /** A group of respondents and the questions they answer. */
 export const surveySections = pgTable("survey_sections", {
-  /** Used in URLs and in submissions.section, so it never changes. */
+  /** Unique across all surveys. Used in URLs and in submissions.section, so it never changes. */
   slug: text("slug").primaryKey(),
-  letter: text("letter").notNull().unique(),
+  surveyId: uuid("survey_id")
+    .notNull()
+    .references(() => surveys.id),
+  letter: text("letter").notNull(),
   title: text("title").notNull(),
   icon: text("icon").notNull(),
   choice: text("choice").notNull(),
@@ -71,7 +115,7 @@ export const surveySections = pgTable("survey_sections", {
   privacy: text("privacy").notNull(),
   position: integer("position").notNull(),
   active: boolean("active").notNull().default(false),
-});
+}, (t) => [uniqueIndex("survey_sections_survey_letter_unique").on(t.surveyId, t.letter)]);
 
 /** One step of a section's form. */
 export const surveyParts = pgTable(

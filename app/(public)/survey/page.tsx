@@ -1,59 +1,105 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { siteConfig } from "@/config/site";
-import { Container, EmptyState, Skeleton } from "@/components/ui";
-import { StartSurveyForm } from "@/features/survey";
-import { getOpenSurvey } from "@/features/survey/server/survey";
+import { Container, Icon, Skeleton } from "@/components/ui";
+import { routes } from "@/config/routes";
+import { StartSurveyForm, SurveyClosed } from "@/features/survey";
+import { describeSchedule, nextSurvey, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
+import { findSurveyOfSection, getActiveSections, listOpenSurveys, listSurveys } from "@/features/survey/server/survey";
 
-export const metadata: Metadata = { title: siteConfig.survey.name };
+export const metadata: Metadata = { title: "Take the survey" };
 
 export default function SurveyPage({ searchParams }: PageProps<"/survey">) {
-  const { survey } = siteConfig;
   return (
     <Container className="flex max-w-[1080px] flex-col gap-12 pb-18 pt-14">
-      <header className="flex max-w-[720px] flex-col gap-3.5">
-        <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-blue">
-          {survey.name} · {survey.cycle}
-        </p>
-        <h1 className="font-serif text-[clamp(34px,4.4vw,48px)] font-semibold leading-[1.12]">
-          Your experience shapes how Sierra Leone&apos;s universities are ranked
-        </h1>
-        <p className="text-lg text-muted">
-          Tell us what happens to graduates after campus. It takes about {survey.minutes} minutes.
-        </p>
-      </header>
       <Suspense fallback={<StartSkeleton />}>
-        <StartSurvey searchParams={searchParams} />
+        <Surveys searchParams={searchParams} />
       </Suspense>
     </Container>
   );
 }
 
-async function StartSurvey({ searchParams }: Pick<PageProps<"/survey">, "searchParams">) {
-  const [{ section }, survey] = await Promise.all([searchParams, getOpenSurvey()]);
-  if (survey.length === 0) {
-    return (
-      <EmptyState icon="clipboard" title="The survey isn't open right now">
-        Please check back soon.
-      </EmptyState>
-    );
+const text = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
+
+/** The survey that was asked for, or the only open one. With several open, people choose. */
+async function Surveys({ searchParams }: Pick<PageProps<"/survey">, "searchParams">) {
+  const params = await searchParams;
+  const sectionSlug = text(params.section);
+  const [all, open] = await Promise.all([listSurveys(), listOpenSurveys()]);
+  const asked = sectionSlug ? await findSurveyOfSection(sectionSlug) : all.find((s) => s.slug === text(params.survey));
+
+  // Drafts are treated as if they weren't there.
+  if (asked?.published) {
+    return open.some((s) => s.id === asked.id) ? <StartSurvey survey={asked} section={sectionSlug} /> : <SurveyClosed survey={asked} />;
   }
+  if (open.length === 0) return <SurveyClosed survey={nextSurvey(all, new Date())} />;
+  if (open.length === 1) return <StartSurvey survey={open[0]} />;
+  return <ChooseSurvey surveys={open} />;
+}
+
+async function StartSurvey({ survey, section }: { survey: SurveyInfo; section?: string }) {
+  const sections = await getActiveSections(survey.id);
+  if (sections.length === 0) return <SurveyClosed />;
   return (
-    <StartSurveyForm
-      // The browser doesn't need the questions yet.
-      sections={survey.map((s) => ({ ...s, parts: undefined }))}
-      initialSection={typeof section === "string" ? section : undefined}
-    />
+    <>
+      <header className="flex max-w-[720px] flex-col gap-3.5">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-blue">
+          {survey.name} · {survey.edition}
+        </p>
+        <h1 className="font-serif text-[clamp(34px,4.4vw,48px)] font-semibold leading-[1.12]">{survey.headline}</h1>
+        <p className="text-lg text-muted">
+          {survey.intro} It takes about {survey.minutes} minutes.
+        </p>
+        {survey.endsAt && <p className="text-[15px] font-semibold">{describeSchedule(survey, "open")}</p>}
+      </header>
+      <StartSurveyForm
+        key={survey.id}
+        // The browser doesn't need the questions yet.
+        sections={sections.map((s) => ({ ...s, parts: undefined }))}
+        consent={survey.consent}
+        initialSection={section}
+      />
+    </>
+  );
+}
+
+function ChooseSurvey({ surveys }: { surveys: SurveyInfo[] }) {
+  return (
+    <>
+      <h1 className="font-serif text-[clamp(34px,4.4vw,48px)] font-semibold leading-[1.12]">Choose a survey</h1>
+      <ul className="grid gap-4 md:grid-cols-2">
+        {surveys.map((s) => (
+          <li key={s.id}>
+            <Link
+              href={routes.surveyStartOf(s.slug)}
+              className="group flex h-full flex-col gap-2 rounded-xl border border-line bg-white p-6 hover:border-line-input"
+            >
+              <span className="font-serif text-2xl font-semibold leading-tight">{surveyTitle(s)}</span>
+              <span className="text-muted">
+                {s.intro} It takes about {s.minutes} minutes.
+              </span>
+              <span className="mt-auto flex items-center justify-between gap-3 pt-3 text-[15px] font-semibold">
+                {s.endsAt ? describeSchedule(s, "open") : "Open now"}
+                <Icon name="arrowRight" size={20} className="text-blue transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
 function StartSkeleton() {
   return (
-    <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+    <div role="status" className="flex flex-col gap-12">
       <span className="sr-only">Loading…</span>
-      {Array.from({ length: 6 }, (_, i) => (
-        <Skeleton key={i} className="h-21" />
-      ))}
+      <Skeleton className="h-40 max-w-[720px]" />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-21" />
+        ))}
+      </div>
     </div>
   );
 }

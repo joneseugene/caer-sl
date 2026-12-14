@@ -1,5 +1,6 @@
 /**
- * Creates an admin account, or updates the name and password of an existing one.
+ * Creates an admin account, or updates the name and password of an existing
+ * one and makes it an admin. Other people are added in the admin area, under Users.
  *
  *   npm run db:seed -- --email you@example.com --name "Eugene"
  *
@@ -61,8 +62,8 @@ async function main() {
   try {
     const [row] = await drizzle(client)
       .insert(users)
-      .values({ email, name, passwordHash })
-      .onConflictDoUpdate({ target: users.email, set: { name, passwordHash, updatedAt: new Date() } })
+      .values({ email, name, passwordHash, role: "admin" })
+      .onConflictDoUpdate({ target: users.email, set: { name, passwordHash, role: "admin", updatedAt: new Date() } })
       .returning({ id: users.id, email: users.email, createdAt: users.createdAt, updatedAt: users.updatedAt });
     const action = row.createdAt.getTime() === row.updatedAt.getTime() ? "Created" : "Updated";
     console.log(`✓ ${action} admin ${row.email}. Sign in at /login.`);

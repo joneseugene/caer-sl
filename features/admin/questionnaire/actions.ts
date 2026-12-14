@@ -1,41 +1,25 @@
 "use server";
 
-import { refresh } from "next/cache";
-import { requireAdmin } from "@/features/auth/server";
 import { toFieldErrors } from "@/lib/form";
 import { checkDraft } from "./draft";
 import { partTitleSchema, sectionSchema } from "./section-schema";
+import { checkId, run, type ActionResult } from "../server/run-change";
 import { RuleError } from "./server/change-section";
 import * as questions from "./server/questions";
 import * as sections from "./server/sections";
 
-export type ActionResult<T = undefined> =
-  | { ok: true; data: T }
-  /** `errors` holds a message per form field. */
-  | { ok: false; message: string; errors?: Partial<Record<string, string>> };
-
-/** Runs a change for a signed-in admin, and shows the new questionnaire when it worked. */
-async function run<T>(change: () => Promise<T>): Promise<ActionResult<T>> {
-  await requireAdmin();
-  try {
-    const data = await change();
-    refresh();
-    return { ok: true, data };
-  } catch (error) {
-    if (error instanceof RuleError) return { ok: false, message: error.message, errors: error.errors };
-    throw error;
-  }
-}
-
 const step = (direction: "up" | "down") => (direction === "up" ? -1 : 1);
 
-export async function saveSectionAction(slug: string | null, input: Record<string, string>): Promise<ActionResult<string>> {
+export async function saveSectionAction(
+  target: { slug: string } | { surveyId: string },
+  input: Record<string, string>,
+): Promise<ActionResult<string>> {
   return run(async () => {
     const parsed = sectionSchema.safeParse(input);
     if (!parsed.success) throw new RuleError("Check the marked fields.", toFieldErrors(parsed.error));
-    if (!slug) return sections.createSection(parsed.data);
-    await sections.updateSection(slug, parsed.data);
-    return slug;
+    if ("surveyId" in target) return sections.createSection(checkId(target.surveyId), parsed.data);
+    await sections.updateSection(target.slug, parsed.data);
+    return target.slug;
   });
 }
 

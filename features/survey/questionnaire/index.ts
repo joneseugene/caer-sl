@@ -12,6 +12,9 @@ export function optionLabel(question: Question, value: string): string {
   return question.options.find((o) => o.value === value)?.label ?? value;
 }
 
+/** Copying a survey gives its question keys and section slugs a version: "A6" becomes "A6_v2". This takes it off again. */
+export const originalKey = (key: string) => key.replace(/[_-]v\d+$/, "");
+
 /** Every value a choice question accepts. */
 export function choiceValues(question: Question): string[] {
   if (question.type !== "single" && question.type !== "multi") return [];

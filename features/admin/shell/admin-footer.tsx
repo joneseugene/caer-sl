@@ -8,7 +8,7 @@ export function AdminFooter() {
     <footer className="border-t border-line text-[13px] text-muted">
       <div className={cn(shellWidth, "flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4")}>
         <p>
-          {siteConfig.name} · {siteConfig.survey.name} {siteConfig.survey.cycle}
+          {siteConfig.fullName}
         </p>
         <PoweredBy linkClassName="text-blue" />
       </div>

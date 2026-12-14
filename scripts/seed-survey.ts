@@ -1,5 +1,5 @@
 /**
- * Puts the original questionnaire (features/survey/seed) in the database.
+ * Puts the original survey and its questionnaire (features/survey/seed) in the database.
  *
  *   npm run db:seed:survey
  *
@@ -10,7 +10,8 @@ import { loadEnvConfig } from "@next/env";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { seedRows } from "../features/survey/seed/rows";
-import { surveyOptions, surveyParts, surveyQuestions, surveySections } from "../lib/db/schema";
+import { seedSurvey } from "../features/survey/seed/survey";
+import { surveyOptions, surveyParts, surveyQuestions, surveys, surveySections } from "../lib/db/schema";
 
 loadEnvConfig(process.cwd());
 
@@ -22,6 +23,7 @@ async function main() {
   try {
     const rows = seedRows();
     await drizzle(client).transaction(async (tx) => {
+      await tx.insert(surveys).values(seedSurvey).onConflictDoNothing();
       const existing = new Set((await tx.select({ slug: surveySections.slug }).from(surveySections)).map((s) => s.slug));
       for (const section of rows.sections) {
         if (existing.has(section.slug)) {

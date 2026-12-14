@@ -7,7 +7,7 @@ import { hashIdentifier } from "@/lib/server/crypto";
 import { startSurveyFields, startSurveySchema, type StartSurveyField } from "../schemas/start-survey";
 import { startRespondentSession } from "../server/respondent-session";
 import { getSubmissionRepository } from "../server/submission-repository";
-import { getOpenSection } from "../server/survey";
+import { getOpenSection, getSurvey } from "../server/survey";
 
 /**
  * Checks consent and email, stops a second submission of the same section
@@ -24,13 +24,14 @@ export async function startSurvey(
   }
 
   const { email } = parsed.data;
-  const section = await getOpenSection(parsed.data.section);
-  if (!section) {
+  const open = await getOpenSection(parsed.data.section);
+  if (!open) {
     return { status: "error", fieldErrors: { section: "This section is closed. Choose another one." }, values };
   }
+  const { survey, section } = open;
   const emailHash = hashIdentifier(email);
 
-  if (await (await getSubmissionRepository()).hasSubmitted(emailHash, section.slug)) {
+  if (await getSubmissionRepository(await getSurvey(survey.id)).hasSubmitted(emailHash, section.slug)) {
     return {
       status: "error",
       fieldErrors: {

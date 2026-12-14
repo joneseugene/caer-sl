@@ -6,7 +6,7 @@ import { Button, ConfirmDialog, Icon } from "@/components/ui";
 import { routes } from "@/config/routes";
 import type { SectionInfo } from "@/features/survey/questionnaire";
 import { deleteSectionAction, setSectionActiveAction } from "./actions";
-import { useChange } from "./use-change";
+import { useChange } from "../shared/use-change";
 
 type SectionActionsProps = { section: Pick<SectionInfo, "slug" | "title" | "active">; responses: number };
 

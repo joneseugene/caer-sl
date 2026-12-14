@@ -7,4 +7,6 @@ export { AdminShell, AdminShellSkeleton } from "./shell/admin-shell";
 export { EditQuestionPage, NewQuestionPage } from "./questionnaire/editor/question-editor-page";
 export { QuestionnairePage } from "./questionnaire/questionnaire-page";
 export { SectionBuilderPage } from "./questionnaire/section-builder-page";
+export { SurveysPage } from "./surveys/surveys-page";
+export { UsersPage } from "./users/users-page";
 export { SectionPreviewPage } from "./questionnaire/section-preview-page";

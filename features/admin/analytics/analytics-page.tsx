@@ -3,10 +3,11 @@ import { BarList, Panel, StatTile, TrendChart } from "@/components/charts";
 import { FilterChips, FilterDrawer } from "@/components/data-table";
 import { QueryProvider, QueryResults } from "@/components/query";
 import { EmptyState } from "@/components/ui";
-import { getSurvey } from "@/features/survey/server/survey";
 import { parseListParams, readParam, type RawParams } from "@/lib/list-params";
 import { parseResponseFilters, responseFilterFields } from "../lib/filters";
 import { getAnalytics, questionSorts } from "../server/analytics";
+import { getCurrentSurvey } from "../server/survey-access";
+import { NoSurvey } from "../shared/no-survey";
 import { PageHeader } from "../shared/page-header";
 import { SectionLabel } from "../shared/section-label";
 import { toTrendPoints } from "../shared/trend-points";
@@ -18,7 +19,9 @@ const decimal = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("en-GB");
 
 export async function AnalyticsPage({ searchParams }: { searchParams: Promise<RawParams> }) {
-  const [raw, survey] = await Promise.all([searchParams, getSurvey()]);
+  const [raw, current] = await Promise.all([searchParams, getCurrentSurvey()]);
+  if (!current) return <NoSurvey title="Analytics" />;
+  const { survey } = current;
   const filters = parseResponseFilters(raw, survey);
   const filterFields = responseFilterFields(survey);
   const list = parseListParams(raw, { sorts: questionSorts, defaultSort: "question" });

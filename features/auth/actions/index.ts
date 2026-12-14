@@ -50,7 +50,7 @@ export async function login(
   }
 
   const admin = await getAdminRepository().findByEmail(email);
-  const ok = admin ? await verifyPassword(password, admin.passwordHash) : false;
+  const ok = admin?.passwordHash ? await verifyPassword(password, admin.passwordHash) : false;
   if (!admin || !ok) {
     return { status: "error", message: "That email and password don't match.", values: { email } };
   }
@@ -90,7 +90,7 @@ export async function requestPasswordReset(
   // Same answer either way, so the form can't be used to discover admin emails.
   return {
     status: "success",
-    message: `If ${email} belongs to an admin account, a reset link is on its way. It expires in ${RESET_TOKEN_MINUTES} minutes.`,
+    message: `If ${email} belongs to an account, a reset link is on its way. It expires in ${RESET_TOKEN_MINUTES} minutes.`,
   };
 }
 

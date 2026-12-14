@@ -48,6 +48,7 @@ export class MemorySubmissionRepository implements SubmissionRepository {
     const needle = filter.search?.trim().toLowerCase();
     return this.rows.filter(
       (r) =>
+        this.keys.sections.includes(r.section) &&
         (!filter.sections?.length || filter.sections.includes(r.section)) &&
         (!filter.regions?.length || filter.regions.includes(this.region(r) ?? "")) &&
         (!filter.from || r.submittedAt >= filter.from) &&
@@ -68,7 +69,7 @@ export class MemorySubmissionRepository implements SubmissionRepository {
   }
 
   async findById(id: string) {
-    return this.rows.find((r) => r.id === id) ?? null;
+    return this.match().find((r) => r.id === id) ?? null;
   }
 
   async count(filter?: SubmissionFilter) {

@@ -20,7 +20,7 @@ export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export function requireDb(): Database {
   const db = getDb();
-  if (!db) throw new RuleError("Set DATABASE_URL to edit the questionnaire.");
+  if (!db) throw new RuleError("Set DATABASE_URL to make changes.");
   return db;
 }
 
@@ -34,11 +34,11 @@ export async function changeSection<T>(
   change: (tx: Transaction, section: SurveySection) => Promise<T>,
 ): Promise<T> {
   return requireDb().transaction(async (tx) => {
-    await tx.select({ slug: schema.surveySections.slug }).from(schema.surveySections).where(eq(schema.surveySections.slug, slug)).for("update");
-    const before = findSection(await readSurvey(tx), slug);
+    const [row] = await tx.select({ surveyId: schema.surveySections.surveyId }).from(schema.surveySections).where(eq(schema.surveySections.slug, slug)).for("update");
+    const before = row && findSection(await readSurvey(tx, row.surveyId), slug);
     if (!before) throw new RuleError("This section no longer exists.");
     const result = await change(tx, before);
-    const after = findSection(await readSurvey(tx), slug);
+    const after = findSection(await readSurvey(tx, row.surveyId), slug);
     const problem = after && findProblem(after);
     if (problem) throw new RuleError(problem);
     return result;

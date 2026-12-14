@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui";
 import { adminNav } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
+import type { UserRole } from "@/lib/user-roles";
 import type { ShellSection } from "./shell-frame";
 import { useActiveNavItem } from "./use-active-nav-item";
 
@@ -51,15 +52,15 @@ export function SidebarSubmit({ icon, collapsed, children }: { icon: IconName; c
   );
 }
 
-type SidebarNavProps = { sections: readonly ShellSection[]; collapsed: boolean; onNavigate?: () => void };
+type SidebarNavProps = { role: UserRole; sections: readonly ShellSection[]; collapsed: boolean; onNavigate?: () => void };
 
-export function SidebarNav({ sections, collapsed, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ role, sections, collapsed, onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
   const active = useActiveNavItem()?.item;
   return (
     // Collapsed, the tooltips must be able to leave the sidebar, so it can't scroll.
     <nav aria-label="Admin" className={cn("flex min-h-0 flex-1 flex-col gap-5 px-3 py-4", !collapsed && "sidebar-scroll overflow-y-auto")}>
-      {adminNav.map((group, i) => (
+      {adminNav.filter((group) => role === "admin" || !group.adminOnly).map((group, i) => (
         <div key={group.label}>
           {collapsed ? (
             i > 0 && <div aria-hidden="true" className="mx-2 mb-5 border-t border-white/10" />

@@ -4,13 +4,13 @@ import { Button, ButtonLink, Icon } from "@/components/ui";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { shellWidth } from "../constants";
-import type { ShellAdmin } from "./shell-frame";
+import type { ShellSurvey, ShellUser } from "./shell-frame";
 import { useActiveNavItem } from "./use-active-nav-item";
 import { UserMenu } from "./user-menu";
 
-type TopbarProps = { admin: ShellAdmin; collapsed: boolean; onToggleSidebar: () => void; onOpenMenu: () => void };
+type TopbarProps = { user: ShellUser; survey?: ShellSurvey; collapsed: boolean; onToggleSidebar: () => void; onOpenMenu: () => void };
 
-export function Topbar({ admin, collapsed, onToggleSidebar, onOpenMenu }: TopbarProps) {
+export function Topbar({ user, survey, collapsed, onToggleSidebar, onOpenMenu }: TopbarProps) {
   const active = useActiveNavItem();
   return (
     <header className="sticky top-0 z-10 shrink-0 border-b border-line bg-white/90 backdrop-blur-md">
@@ -40,11 +40,11 @@ export function Topbar({ admin, collapsed, onToggleSidebar, onOpenMenu }: Topbar
           </p>
         )}
         <div className="ml-auto flex items-center gap-3">
-          <ButtonLink href={routes.survey} target="_blank" variant="outline" size="sm">
+          <ButtonLink href={survey && survey.status !== "draft" ? routes.surveyStartOf(survey.slug) : routes.survey} target="_blank" variant="outline" size="sm">
             <Icon name="external" size={17} />
             <span className="sr-only sm:not-sr-only">Public survey</span>
           </ButtonLink>
-          <UserMenu admin={admin} />
+          <UserMenu user={user} />
         </div>
       </div>
     </header>

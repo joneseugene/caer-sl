@@ -1,8 +1,8 @@
 "use client";
 
 import { Button, Icon } from "@/components/ui";
-import type { ActionResult } from "./actions";
-import { useChange } from "./use-change";
+import type { ActionResult } from "../server/run-change";
+import { useChange } from "../shared/use-change";
 
 type MoveButtonsProps = {
   /** What is being moved, for screen readers. */

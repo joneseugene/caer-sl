@@ -6,7 +6,7 @@ import { routes } from "@/config/routes";
 import { validateAnswers } from "../questionnaire/validate";
 import { endRespondentSession, getRespondentSession } from "../server/respondent-session";
 import { DuplicateSubmissionError, getSubmissionRepository } from "../server/submission-repository";
-import { getOpenSection } from "../server/survey";
+import { getOpenSection, getSurvey } from "../server/survey";
 
 export type SubmitSectionState = {
   status: "idle" | "error";
@@ -20,8 +20,9 @@ const MAX_PAYLOAD = 200_000;
 
 export async function submitSection(_prev: SubmitSectionState, formData: FormData): Promise<SubmitSectionState> {
   const slug = String(formData.get("section") ?? "");
-  const section = await getOpenSection(slug);
-  if (!section) return { status: "error", message: "This section is closed, so it can't take new answers." };
+  const open = await getOpenSection(slug);
+  if (!open) return { status: "error", message: "This section is closed, so it can't take new answers." };
+  const { survey, section } = open;
 
   const session = await getRespondentSession();
   if (!session || session.section !== section.slug) {
@@ -49,7 +50,7 @@ export async function submitSection(_prev: SubmitSectionState, formData: FormDat
   }
 
   try {
-    await (await getSubmissionRepository()).create({ section: section.slug, emailHash: session.emailHash, answers: result.data });
+    await getSubmissionRepository(await getSurvey(survey.id)).create({ section: section.slug, emailHash: session.emailHash, answers: result.data });
   } catch (error) {
     if (error instanceof DuplicateSubmissionError) {
       return { status: "error", code: "duplicate", message: `This email has already completed the ${section.title} section. Thank you for taking part.` };

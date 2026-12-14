@@ -14,9 +14,13 @@ import {
 import { QueryLink, QueryProvider, QueryResults } from "@/components/query";
 import { Badge, buttonClasses, Card, EmptyState, Icon } from "@/components/ui";
 import { routes } from "@/config/routes";
+import { requireAdmin } from "@/features/auth/server";
+import { surveyTitle } from "@/features/survey/questionnaire/schedule";
 import { questionTypes } from "@/features/survey/questionnaire";
 import { formatDate } from "@/lib/dates";
 import { parseListParams, type RawParams } from "@/lib/list-params";
+import { getCurrentSurvey } from "../server/survey-access";
+import { NoSurvey } from "../shared/no-survey";
 import { PageHeader } from "../shared/page-header";
 import { moveSectionAction } from "./actions";
 import { MoveButtons } from "./move-buttons";
@@ -36,7 +40,9 @@ const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 
 /** Every section, and a searchable list of every question. */
 export async function QuestionnairePage({ searchParams }: { searchParams: Promise<RawParams> }) {
-  const raw = await searchParams;
+  await requireAdmin();
+  const [raw, current] = await Promise.all([searchParams, getCurrentSurvey()]);
+  if (!current) return <NoSurvey title="Questionnaire" />;
   const list = parseListParams(raw, { sorts: questionListSorts, defaultSort: "order" });
   const [sections, filters] = await Promise.all([listSections(), parseQuestionFilters(raw)]);
   const { rows, total, page, pageSize } = await listAllQuestions(list, filters);
@@ -58,13 +64,13 @@ export async function QuestionnairePage({ searchParams }: { searchParams: Promis
     <QueryProvider>
       <PageHeader
         title="Questionnaire"
-        description="The sections and questions people see in the survey. Changes are live as soon as you save them."
-        actions={<SectionDialog nextLetter={nextLetter} />}
+        description={`${surveyTitle(current.info)}. Changes are live as soon as you save them.`}
+        actions={<SectionDialog surveyId={current.info.id} nextLetter={nextLetter} />}
       />
       {sections.length === 0 ? (
         <Card padding="none">
           <EmptyState icon="list" title="No sections yet">
-            Run <code className="font-mono">npm run db:seed:survey</code> to load the original questionnaire, or add a section.
+            Add a section for each group of people you want to ask.
           </EmptyState>
         </Card>
       ) : (

@@ -1,12 +1,16 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { getDb, schema, type Database } from "@/lib/db/client";
+import type { UserRole } from "@/lib/user-roles";
+import { isUuid } from "@/lib/validation";
 
 export type AdminUser = {
   id: string;
   email: string;
   name: string;
-  passwordHash: string;
+  role: UserRole;
+  /** Null until an invited person chooses a password. */
+  passwordHash: string | null;
 };
 
 export interface AdminRepository {
@@ -15,9 +19,7 @@ export interface AdminRepository {
   updatePassword(id: string, passwordHash: string): Promise<void>;
 }
 
-const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-
-/** Admins live in the users table. Add them with `npm run db:seed`. */
+/** Admins and reviewers live in the users table. */
 class PostgresAdminRepository implements AdminRepository {
   constructor(private db: Database) {}
 

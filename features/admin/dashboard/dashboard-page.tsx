@@ -2,10 +2,13 @@ import { BarList, Change, Panel, StatTile, TrendChart } from "@/components/chart
 import { DataTable } from "@/components/data-table";
 import { ButtonLink, EmptyState, Icon } from "@/components/ui";
 import { routes } from "@/config/routes";
-import { siteConfig } from "@/config/site";
+import { getCurrentUser } from "@/features/auth/server";
+import { surveyTitle } from "@/features/survey/questionnaire/schedule";
 import { responseColumns } from "../responses/columns";
 import { getDashboard } from "../server/analytics";
 import { getLatestResponses } from "../server/responses";
+import { getCurrentSurvey } from "../server/survey-access";
+import { NoSurvey } from "../shared/no-survey";
 import { PageHeader } from "../shared/page-header";
 import { SectionLabel } from "../shared/section-label";
 import { toTrendPoints } from "../shared/trend-points";
@@ -13,6 +16,8 @@ import { toTrendPoints } from "../shared/trend-points";
 const LATEST = 5;
 
 export async function DashboardPage() {
+  const [user, current] = await Promise.all([getCurrentUser(), getCurrentSurvey()]);
+  if (!current) return <NoSurvey title="Dashboard" />;
   const [data, latest] = await Promise.all([getDashboard(), getLatestResponses(LATEST)]);
   const started = data.sections.filter((s) => s.count > 0).length;
 
@@ -20,11 +25,13 @@ export async function DashboardPage() {
     <>
       <PageHeader
         title="Dashboard"
-        description={`${siteConfig.survey.name} ${siteConfig.survey.cycle}`}
+        description={surveyTitle(current.info)}
         actions={
-          <ButtonLink href={routes.admin.questionnaire} variant="accent" size="sm">
-            <Icon name="edit" size={17} /> Edit questionnaire
-          </ButtonLink>
+          user?.role === "admin" && (
+            <ButtonLink href={routes.admin.questionnaire} variant="accent" size="sm">
+              <Icon name="edit" size={17} /> Edit questionnaire
+            </ButtonLink>
+          )
         }
       />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

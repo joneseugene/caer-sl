@@ -1,13 +1,12 @@
 import "server-only";
-import { requireAdmin } from "@/features/auth/server";
 import type { Survey } from "@/features/survey/questionnaire";
 import { isQuestionKey, questionIndex, regionOptions } from "@/features/survey/questionnaire/summary";
-import { getSubmissionRepository, type Period, type PeriodCount } from "@/features/survey/server/submission-repository";
-import { getSurvey } from "@/features/survey/server/survey";
+import type { Period, PeriodCount } from "@/features/survey/server/submission-repository.types";
 import { addDays, daysBetween, nextPeriod, startOfPeriod } from "@/lib/dates";
 import { clampPage, type ListParams, type Page } from "@/lib/list-params";
 import { summariseAnswers } from "../analytics/summarise-answers";
 import { lastDays, toSubmissionFilter, type ResponseFilters } from "../lib/filters";
+import { requireResults } from "./survey-access";
 
 /** Adds the periods with no responses, so gaps show as zero. */
 function fillPeriods(counts: PeriodCount[], period: Period, from: Date, to: Date): PeriodCount[] {
@@ -28,8 +27,7 @@ const sectionCounts = (survey: Survey, counts: Partial<Record<string, number>>) 
     .filter(({ section, count }) => section.active || count > 0);
 
 export async function getDashboard() {
-  await requireAdmin();
-  const [repository, survey] = await Promise.all([getSubmissionRepository(), getSurvey()]);
+  const { repository, survey } = await requireResults();
   const now = new Date();
   const month = lastDays(30, now);
   const week = lastDays(7, now);
@@ -53,8 +51,7 @@ export async function getDashboard() {
 }
 
 export async function getAnalytics(filters: ResponseFilters) {
-  await requireAdmin();
-  const [repository, survey] = await Promise.all([getSubmissionRepository(), getSurvey()]);
+  const { repository, survey } = await requireResults();
   const now = new Date();
   const filter = toSubmissionFilter(filters, now);
   const from = filter.from ?? (await repository.earliest(filter)) ?? lastDays(30, now);
@@ -91,8 +88,7 @@ export type QuestionRow = Awaited<ReturnType<typeof listQuestions>>["rows"][numb
 
 /** How often each question was answered, one page at a time. */
 export async function listQuestions(list: ListParams<QuestionSort>, filters: ResponseFilters) {
-  await requireAdmin();
-  const [repository, survey] = await Promise.all([getSubmissionRepository(), getSurvey()]);
+  const { repository, survey } = await requireResults();
   const filter = toSubmissionFilter(filters, new Date());
   const [answers, bySection] = await Promise.all([
     repository.countAnswersByQuestion(filter),
@@ -140,8 +136,7 @@ export async function listQuestions(list: ListParams<QuestionSort>, filters: Res
 const TEXT_LIMIT = 20;
 
 export async function getQuestionResults(id: string, filters: ResponseFilters) {
-  await requireAdmin();
-  const [repository, survey] = await Promise.all([getSubmissionRepository(), getSurvey()]);
+  const { repository, survey } = await requireResults();
   const found = questionIndex(survey).find((q) => q.question.id === id);
   if (!found) return null;
   const { question } = found;

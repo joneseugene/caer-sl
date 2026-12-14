@@ -4,6 +4,8 @@
 export const routes = {
   home: "/",
   survey: "/survey",
+  /** One survey's start page, for when several are open. */
+  surveyStartOf: (survey: string) => `/survey?survey=${survey}`,
   surveySection: (slug: string) => `/survey/${slug}`,
   surveyThankYou: (slug: string) => `/survey/${slug}/thank-you`,
   surveyStart: (slug?: string) => (slug ? `/survey?section=${slug}` : "/survey"),
@@ -18,6 +20,8 @@ export const routes = {
     responses: "/admin/responses",
     response: (id: string) => `/admin/responses/${id}`,
     exportCsv: "/admin/responses/export",
+    surveys: "/admin/surveys",
+    users: "/admin/users",
     questionnaire: "/admin/questionnaire",
     section: (slug: string) => `/admin/questionnaire/${slug}`,
     sectionPreview: (slug: string) => `/admin/questionnaire/${slug}/preview`,

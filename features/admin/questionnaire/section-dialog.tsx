@@ -17,12 +17,14 @@ const blank: Values = {
 type SectionDialogProps = {
   /** Leave out to add a section. */
   section?: SectionInfo;
+  /** The survey a new section goes in. */
+  surveyId?: string;
   /** The next free letter, for a new section. */
   nextLetter?: string;
 };
 
 /** The button and form for a section's details: its name and what people read before they start. */
-export function SectionDialog({ section, nextLetter = "" }: SectionDialogProps) {
+export function SectionDialog({ section, surveyId, nextLetter = "" }: SectionDialogProps) {
   const router = useRouter();
   const toast = useToast();
   const [values, setValues] = useState<Values | null>(null);
@@ -42,7 +44,7 @@ export function SectionDialog({ section, nextLetter = "" }: SectionDialogProps) 
   function save() {
     if (!values) return;
     startTransition(async () => {
-      const result = await saveSectionAction(section?.slug ?? null, values);
+      const result = await saveSectionAction(section ? { slug: section.slug } : { surveyId: surveyId ?? "" }, values);
       if (!result.ok) return setProblem(result);
       close();
       toast(section ? "Section saved" : "Section added. Add its questions, then activate it.");

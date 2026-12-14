@@ -65,7 +65,7 @@ export interface SubmissionRepository {
 
 /** What the repository needs to know about the questionnaire to sort and filter by it. */
 export type SurveyKeys = {
-  /** Section slugs in survey order. */
+  /** The survey's section slugs, in order. The repository only sees responses to these. */
   sections: readonly string[];
   /** Answer keys that hold the respondent's region, and the institution's name. */
   region: readonly string[];

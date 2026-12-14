@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense, type ReactNode } from "react";
 import { siteConfig } from "@/config/site";
 import { routes } from "@/config/routes";
 import { ButtonLink, Container, Icon } from "@/components/ui";
+import { describeSchedule, nextSurvey, surveyStatus, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
+import { listSurveys } from "@/features/survey/server/survey";
 
 export function Hero() {
   return (
@@ -27,29 +31,55 @@ export function Hero() {
           </ButtonLink>
         </div>
       </div>
-      <SurveyCard />
+      <Suspense fallback={<SurveyCardLink />}>
+        <SurveyCard />
+      </Suspense>
     </Container>
   );
 }
 
-function SurveyCard() {
-  const { survey } = siteConfig;
+/** What the card says depends on which surveys are open right now. */
+async function SurveyCard() {
+  await connection();
+  let surveys: SurveyInfo[];
+  try {
+    surveys = await listSurveys();
+  } catch (error) {
+    // The home page still works when the database doesn't.
+    console.error(error);
+    return <SurveyCardLink />;
+  }
+  const now = new Date();
+  const open = surveys.filter((s) => surveyStatus(s, now) === "open");
+  if (open.length === 1) {
+    const [survey] = open;
+    return <SurveyCardLink tag="Open now" title={surveyTitle(survey)} text={survey.intro} note={survey.endsAt && describeSchedule(survey, "open")} />;
+  }
+  if (open.length > 1) {
+    return <SurveyCardLink tag="Open now" title={`${open.length} surveys are open`} text={open.map(surveyTitle).join(", ")} />;
+  }
+  const next = nextSurvey(surveys, now);
+  return next ? (
+    <SurveyCardLink tag="Coming soon" title={surveyTitle(next)} text={describeSchedule(next, "scheduled")} action="See when it opens" />
+  ) : (
+    <SurveyCardLink tag="Closed" title="No survey is open right now" text="Thank you to everyone who took part." action="Surveys" />
+  );
+}
+
+type SurveyCardLinkProps = { tag?: string; title?: string; text?: string; note?: ReactNode; action?: string };
+
+function SurveyCardLink({ tag, title = "Our surveys", text, note, action = "Take the survey" }: SurveyCardLinkProps) {
   return (
     <Link
       href={routes.survey}
-      className="group flex flex-[1_1_320px] flex-col gap-3.5 rounded-2xl bg-yellow p-8 text-navy hover:bg-yellow-strong"
+      className="group flex min-h-64 flex-[1_1_320px] flex-col gap-3.5 rounded-2xl bg-yellow p-8 text-navy hover:bg-yellow-strong"
     >
-      <span className="self-start rounded bg-navy px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-yellow">
-        Open now
-      </span>
-      <span className="font-serif text-[28px] font-semibold leading-tight">
-        {survey.name} {survey.cycle}
-      </span>
-      <span className="text-base">
-        Graduates, employers, universities and families: tell us what happens after campus.
-      </span>
-      <span className="mt-1.5 flex items-center gap-2 font-bold">
-        Take the survey
+      {tag && <span className="self-start rounded bg-navy px-2.5 py-1 text-xs font-bold text-yellow">{tag}</span>}
+      <span className="font-serif text-[28px] font-semibold leading-tight">{title}</span>
+      {text && <span className="text-base">{text}</span>}
+      {note && <span className="text-sm font-semibold">{note}</span>}
+      <span className="mt-auto flex items-center gap-2 pt-1.5 font-bold">
+        {action}
         <Icon name="arrowRight" size={20} className="transition-transform group-hover:translate-x-1" />
       </span>
     </Link>

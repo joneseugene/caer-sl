@@ -5,7 +5,7 @@ import { Button, ButtonLink, ConfirmDialog, Icon } from "@/components/ui";
 import { routes } from "@/config/routes";
 import { deleteQuestionAction, moveQuestionAction, setQuestionActiveAction } from "./actions";
 import { MoveButtons } from "./move-buttons";
-import { useChange } from "./use-change";
+import { useChange } from "../shared/use-change";
 
 export type QuestionActionsProps = {
   slug: string;

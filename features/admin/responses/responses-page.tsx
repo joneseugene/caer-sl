@@ -1,11 +1,12 @@
 import { DataTable, FilterChips, FilterDrawer, Pagination, SearchBox, SortSelect, ViewToggle } from "@/components/data-table";
 import { QueryLink, QueryProvider, QueryResults } from "@/components/query";
 import { Card, EmptyState, buttonClasses } from "@/components/ui";
-import { getSurvey } from "@/features/survey/server/survey";
 import { submissionSorts } from "@/features/survey/server/submission-repository.types";
 import { parseListParams, readParam, type RawParams } from "@/lib/list-params";
 import { hasFilters, parseResponseFilters, responseFilterFields } from "../lib/filters";
 import { listResponses } from "../server/responses";
+import { getCurrentSurvey } from "../server/survey-access";
+import { NoSurvey } from "../shared/no-survey";
 import { PageHeader } from "../shared/page-header";
 import { responseColumns } from "./columns";
 import { ExportDialog } from "./export-dialog";
@@ -24,7 +25,9 @@ const sortOptions = [
 ];
 
 export async function ResponsesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
-  const [raw, survey] = await Promise.all([searchParams, getSurvey()]);
+  const [raw, current] = await Promise.all([searchParams, getCurrentSurvey()]);
+  if (!current) return <NoSurvey title="Responses" />;
+  const { survey } = current;
   const filters = parseResponseFilters(raw, survey);
   const filterFields = responseFilterFields(survey);
   const list = parseListParams(raw, { sorts: submissionSorts, defaultSort: "submitted", defaultDirection: "desc" });

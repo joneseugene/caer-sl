@@ -5,7 +5,7 @@ import { routes } from "@/config/routes";
 import { ButtonLink, Container, Icon } from "@/components/ui";
 import { ClearDraft } from "@/features/survey";
 import { findSection } from "@/features/survey/questionnaire";
-import { getSurvey } from "@/features/survey/server/survey";
+import { findSurveyOfSection, getSurvey } from "@/features/survey/server/survey";
 
 export const metadata: Metadata = { title: "Thank you" };
 
@@ -22,8 +22,10 @@ export default function ThankYouPage({ params }: Props) {
 }
 
 async function ThankYou({ params }: Pick<Props, "params">) {
-  const section = findSection(await getSurvey(), (await params).section);
-  if (!section) notFound();
+  const { section: slug } = await params;
+  const survey = await findSurveyOfSection(slug);
+  const section = survey && findSection(await getSurvey(survey.id), slug);
+  if (!survey || !section) notFound();
   return (
     <>
       <ClearDraft slug={section.slug} />
@@ -32,11 +34,11 @@ async function ThankYou({ params }: Pick<Props, "params">) {
       </span>
       <h1 className="font-serif text-4xl font-semibold">Thank you</h1>
       <p className="text-lg text-muted">
-        Your answers for Section {section.letter}, {section.title}, are in. They help make the national ranking fair.
+        Your answers for Section {section.letter}, {section.title}, are in.
       </p>
       <p className="text-[15px] text-muted">Belong to another group too? You can complete that section separately.</p>
       <div className="mt-2 flex flex-wrap justify-center gap-3">
-        <ButtonLink href={routes.survey} variant="outline">Answer another section</ButtonLink>
+        <ButtonLink href={routes.surveyStartOf(survey.slug)} variant="outline">Answer another section</ButtonLink>
         <ButtonLink href={routes.home}>Back to the home page</ButtonLink>
       </div>
     </>

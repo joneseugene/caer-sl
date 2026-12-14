@@ -1,5 +1,5 @@
 import "server-only";
-import { count, eq, sql } from "drizzle-orm";
+import { count, eq, inArray, sql } from "drizzle-orm";
 import { isUniqueViolation, schema } from "@/lib/db/client";
 import { allQuestions, type SurveySection } from "@/features/survey/questionnaire";
 import type { SectionInput } from "../section-schema";
@@ -20,14 +20,15 @@ const slugify = (title: string) =>
   title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "section";
 
 /** New sections start inactive, so they can be filled in before anyone sees them. */
-export async function createSection(input: SectionInput): Promise<string> {
+export async function createSection(surveyId: string, input: SectionInput): Promise<string> {
   return letterTaken(input.letter, () =>
     requireDb().transaction(async (tx) => {
-      const existing = await tx.select({ slug: sections.slug, position: sections.position }).from(sections);
+      const existing = await tx.select({ slug: sections.slug, surveyId: sections.surveyId, position: sections.position }).from(sections);
+      const siblings = existing.filter((s) => s.surveyId === surveyId);
       const base = slugify(input.title);
       let slug = base;
       for (let n = 2; existing.some((s) => s.slug === slug); n++) slug = `${base}-${n}`;
-      await tx.insert(sections).values({ ...input, slug, position: Math.max(-1, ...existing.map((s) => s.position)) + 1 });
+      await tx.insert(sections).values({ ...input, surveyId, slug, position: Math.max(-1, ...siblings.map((s) => s.position)) + 1 });
       await tx.insert(parts).values({ sectionSlug: slug, title: "About you", position: 0 });
       return slug;
     }),
@@ -55,7 +56,8 @@ function swapped<T>(items: readonly T[], index: number, step: -1 | 1): T[] | nul
 
 export async function moveSection(slug: string, step: -1 | 1) {
   await requireDb().transaction(async (tx) => {
-    const all = await tx.select({ slug: sections.slug }).from(sections).orderBy(sections.position).for("update");
+    const survey = tx.select({ id: sections.surveyId }).from(sections).where(eq(sections.slug, slug));
+    const all = await tx.select({ slug: sections.slug }).from(sections).where(inArray(sections.surveyId, survey)).orderBy(sections.position).for("update");
     const next = swapped(all, all.findIndex((s) => s.slug === slug), step);
     for (const [position, s] of (next ?? []).entries()) {
       await tx.update(sections).set({ position }).where(eq(sections.slug, s.slug));

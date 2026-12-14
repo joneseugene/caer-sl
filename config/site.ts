@@ -14,10 +14,4 @@ export const siteConfig = {
   },
   /** Credited in every footer. */
   poweredBy: { name: "TrustPin", url: "https://www.trust-pin.com" },
-  survey: {
-    name: "Graduate Employment Survey",
-    fullName: "Annual National University Ranking and Graduate Employment Survey",
-    cycle: "2026/27",
-    minutes: 20,
-  },
 } as const;

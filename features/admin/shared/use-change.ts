@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useToast } from "@/components/ui";
-import type { ActionResult } from "./actions";
+import type { ActionResult } from "../server/run-change";
 
 /**
- * Runs a questionnaire change and says how it went. `error` is for a dialog to
+ * Runs a change and says how it went. `error` is for a dialog to
  * show; without one open, pass `toastErrors`.
  */
 export function useChange({ toastErrors = false } = {}) {
