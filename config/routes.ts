@@ -11,6 +11,8 @@ export const routes = {
   surveyStart: (slug?: string) => (slug ? `/survey?section=${slug}` : "/survey"),
   /** `version` changes with the picture, so browsers can keep it for good. */
   partnerLogo: (id: string, version: number) => `/partners/${id}/logo?v=${version}`,
+  /** Keys are the kinds of document in features/legal. */
+  legal: { terms: "/terms", privacy: "/privacy" },
   auth: {
     login: "/login",
     forgotPassword: "/forgot-password",
@@ -26,6 +28,9 @@ export const routes = {
     users: "/admin/users",
     universities: "/admin/universities",
     partners: "/admin/partners",
+    legal: "/admin/legal",
+    legalDocument: (kind: string) => `/admin/legal/${kind}`,
+    legalVersion: (kind: string, version: number) => `/admin/legal/${kind}/${version}`,
     questionnaire: "/admin/questionnaire",
     section: (slug: string) => `/admin/questionnaire/${slug}`,
     sectionPreview: (slug: string) => `/admin/questionnaire/${slug}/preview`,

@@ -81,3 +81,138 @@ dialog::backdrop {
     translate: var(--dialog-from, 0 8px);
   }
 }
+
+/* Formatted text: the same in the editor and on the page people read. */
+.rich-text {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  overflow-wrap: break-word;
+
+  > * + * {
+    margin-top: 1rem;
+  }
+
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-source-serif);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  h2 {
+    font-size: 1.625rem;
+  }
+
+  h3 {
+    font-size: 1.3125rem;
+  }
+
+  h4 {
+    font-size: 1.125rem;
+  }
+
+  > * + :is(h2, h3, h4) {
+    margin-top: 2rem;
+  }
+
+  > :is(h2, h3, h4) + * {
+    margin-top: 0.625rem;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5rem;
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  li + li,
+  li > * + * {
+    margin-top: 0.375rem;
+  }
+
+  blockquote {
+    border-left: 4px solid var(--color-yellow);
+    padding-left: 1.125rem;
+  }
+
+  blockquote > * + *,
+  :is(td, th) > * + * {
+    margin-top: 0.5rem;
+  }
+
+  hr {
+    margin-block: 2rem;
+    border-color: var(--color-line-strong);
+  }
+
+  a {
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* Wide tables scroll on their own, so the page doesn't. */
+  .tableWrapper {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  th,
+  td {
+    position: relative;
+    min-width: 6rem;
+    border: 1px solid var(--color-line-strong);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: normal;
+  }
+
+  th {
+    background: var(--color-surface);
+    font-weight: 600;
+  }
+}
+
+.ProseMirror {
+  outline: none;
+
+  .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(29 78 216 / 0.12);
+    pointer-events: none;
+  }
+
+  .column-resize-handle {
+    position: absolute;
+    inset-block: 0;
+    right: -2px;
+    width: 4px;
+    background: var(--color-blue);
+    pointer-events: none;
+  }
+
+  &.resize-cursor {
+    cursor: col-resize;
+  }
+
+  hr.ProseMirror-selectednode {
+    outline: 2px solid var(--color-blue);
+  }
+}

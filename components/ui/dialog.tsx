@@ -26,7 +26,8 @@ type ModalProps = {
 /**
  * The bare modal: a native <dialog>, so focus stays inside it and the page
  * behind is inert. It never closes on an outside click or tap, only through
- * `onClose`: its own buttons, or the Escape key.
+ * `onClose`: its own buttons, or the Escape key. Give a field `data-autofocus`
+ * to start there.
  */
 export function Modal({
   open,
@@ -43,6 +44,8 @@ export function Modal({
     const dialog = ref.current;
     if (!open || !dialog) return;
     dialog.showModal();
+    // The browser starts at the first button, which is usually "Close".
+    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => {
       if (!dialog.open) return;
       closedByCode.current = true;

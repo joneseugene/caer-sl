@@ -5,6 +5,7 @@ import { Container, Icon, Skeleton } from "@/components/ui";
 import { routes } from "@/config/routes";
 import { StartSurveyForm, SurveyClosed } from "@/features/survey";
 import { describeSchedule, nextSurvey, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
+import { listCurrentVersions } from "@/features/legal/server/legal";
 import { findSurveyOfSection, getActiveSections, listOpenSurveys, listSurveys } from "@/features/survey/server/survey";
 
 export const metadata: Metadata = { title: "Take the survey" };
@@ -38,7 +39,7 @@ async function Surveys({ searchParams }: Pick<PageProps<"/survey">, "searchParam
 }
 
 async function StartSurvey({ survey, section }: { survey: SurveyInfo; section?: string }) {
-  const sections = await getActiveSections(survey.id);
+  const [sections, versions] = await Promise.all([getActiveSections(survey.id), listCurrentVersions()]);
   if (sections.length === 0) return <SurveyClosed />;
   return (
     <>
@@ -57,6 +58,7 @@ async function StartSurvey({ survey, section }: { survey: SurveyInfo; section?: 
         // The browser doesn't need the questions yet.
         sections={sections.map((s) => ({ ...s, parts: undefined }))}
         consent={survey.consent}
+        versions={versions}
         initialSection={section}
       />
     </>

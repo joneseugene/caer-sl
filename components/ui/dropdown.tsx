@@ -13,7 +13,7 @@ type DropdownProps = {
   children: ReactNode;
 };
 
-/** A button that opens a small panel under it. Closes on Escape, on a click elsewhere, when a link in it is followed and when focus leaves. */
+/** A button that opens a small panel under it. Closes on Escape, on a click elsewhere, when a link or `data-close` button in it is used, and when focus leaves. */
 export function Dropdown({ label, trigger, triggerClassName, panelClassName = "right-0 w-64", children }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -64,7 +64,7 @@ export function Dropdown({ label, trigger, triggerClassName, panelClassName = "r
         <div
           id={panelId}
           onClick={(event) => {
-            if ((event.target as Element).closest("a")) setOpen(false);
+            if ((event.target as Element).closest("a, [data-close]")) setOpen(false);
           }}
           className={cn(
             "absolute top-full z-30 mt-2 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white text-navy shadow-lg",

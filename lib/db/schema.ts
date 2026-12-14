@@ -13,6 +13,8 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { LegalKind } from "@/features/legal/documents";
+import type { RichNode } from "../rich-text";
 import type { UserRole } from "../user-roles";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -25,6 +27,8 @@ export const submissions = pgTable(
     section: text("section").notNull(),
     emailHash: text("email_hash").notNull(),
     answers: jsonb("answers").$type<Record<string, unknown>>().notNull(),
+    /** What the person agreed to before they began. Null: nothing was published to agree to. */
+    agreementId: uuid("agreement_id").references((): AnyPgColumn => surveyAgreements.id),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -97,6 +101,47 @@ export const surveyReviewers = pgTable(
       .references(() => surveys.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.surveyId] }), index("survey_reviewers_survey_idx").on(t.surveyId)],
+);
+
+/* ---------- Terms and privacy ---------- */
+
+/**
+ * Every version of the Terms & Conditions and the Privacy Policy. A published
+ * version never changes: people agreed to those exact words. Each kind has at
+ * most one draft, which becomes the next version.
+ */
+export const legalVersions = pgTable(
+  "legal_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").$type<LegalKind>().notNull(),
+    version: integer("version").notNull(),
+    /** See lib/rich-text.ts. */
+    content: jsonb("content").$type<RichNode>().notNull(),
+    /** Null: still a draft. */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedBy: uuid("published_by").references(() => users.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("legal_versions_kind_version_unique").on(t.kind, t.version),
+    uniqueIndex("legal_versions_one_draft").on(t.kind).where(sql`${t.publishedAt} is null`),
+  ],
+);
+
+/** One row each time someone agrees on the start page, even if they never submit. */
+export const surveyAgreements = pgTable(
+  "survey_agreements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    emailHash: text("email_hash").notNull(),
+    section: text("section").notNull(),
+    /** The exact versions shown. Null when that document wasn't published yet. */
+    termsId: uuid("terms_id").references(() => legalVersions.id),
+    privacyId: uuid("privacy_id").references(() => legalVersions.id),
+    agreedAt: timestamp("agreed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("survey_agreements_terms_idx").on(t.termsId), index("survey_agreements_privacy_idx").on(t.privacyId)],
 );
 
 /* ---------- Managed lists ---------- */

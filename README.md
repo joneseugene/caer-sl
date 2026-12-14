@@ -4,8 +4,9 @@ The public website of the Centre for Academic Excellence and Research, Sierra Le
 **Annual National University Ranking and Graduate Employment Survey**, and the admin area that reads its responses.
 
 - **Public pages:** home, the survey start page (`/survey`, or `/survey?survey=<slug>` for one survey) and one page per respondent section (`/survey/[section]`). No account needed.
+- **Terms and privacy:** `/terms` and `/privacy`, once an admin has published them.
 - **Auth pages:** `/login`, `/forgot-password`, `/reset-password`. For admins and reviewers.
-- **Admin pages:** `/admin` (dashboard), `/admin/analytics` and `/admin/responses` for everyone who signs in; `/admin/questionnaire`, `/admin/surveys`, `/admin/universities`, `/admin/partners` and `/admin/users` for admins only.
+- **Admin pages:** `/admin` (dashboard), `/admin/analytics` and `/admin/responses` for everyone who signs in; `/admin/questionnaire`, `/admin/surveys`, `/admin/universities`, `/admin/partners`, `/admin/legal` and `/admin/users` for admins only.
 - Each email can submit each section once. Emails are stored only as a keyed hash.
 
 ## Getting started
@@ -54,6 +55,7 @@ features/
   survey/            respondent sections, start form, duplicate check, submission repository
   auth/              session, data access layer (requireUser, requireAdmin), password reset, forms
   admin/             admin shell, dashboard, analytics, questionnaire editor, responses, surveys, universities, partners, users
+  legal/             Terms & Conditions and Privacy Policy: public pages, versions, agreements
   partners/          partner logos and the list for the home page
 ```
 
@@ -88,6 +90,19 @@ questionnaire and responses. A new survey starts as a draft, either blank or as 
   chosen can be hidden but not deleted.
 - **Partners** (`/admin/partners`) are shown on the home page with their logo, name and optional link. Logos are PNG, JPG or
   WebP, up to 2 MB, stored in the database and served from `/partners/[id]/logo`.
+
+### Terms & Conditions and Privacy Policy
+
+Admins write both at `/admin/legal` in a formatted text editor (Tiptap, `components/rich-text/`).
+
+- **Drafts and versions:** typing is saved as a draft. Publishing makes it the next version, which can't be edited or
+  deleted afterwards. A starting text is provided; its "[Add …]" gaps must be filled in before it can be published.
+- **Agreeing:** once a document is published, nobody can begin a survey without agreeing to it. If a new version comes out
+  while someone has the start page open, they have to read and agree again.
+- **The record:** each agreement is a row in `survey_agreements` with the time and the exact versions. The response links to
+  it, and it is shown on the response and in the CSV (`agreed_at`, `terms_version`, `privacy_version`).
+- **Safe text:** texts are stored as JSON, not HTML. `lib/rich-text.ts` keeps only known formatting and safe links. A new
+  kind of formatting has to be added there, in `extensions.ts` and in `rich-text.tsx`.
 
 ### Roles
 
@@ -132,6 +147,7 @@ PostgreSQL on Supabase, through Drizzle (`lib/db/schema.ts`, migrations in `driz
 - `surveys`: each survey's name, dates, wording and consent statement.
 - `survey_sections`, `survey_parts`, `survey_questions`, `survey_options`: the questionnaire.
 - `universities`, `partners`: the lists above.
+- `legal_versions`, `survey_agreements`: the terms and privacy texts, and who agreed to which version (email as a hash).
 - `users`: people who can sign in to the admin area (email, name, role, bcrypt password hash).
 - `survey_reviewers`: which surveys each reviewer can see.
 - `password_reset_tokens`: hashed one-time reset tokens.

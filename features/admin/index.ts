@@ -12,3 +12,6 @@ export { UsersPage } from "./users/users-page";
 export { UniversitiesPage } from "./universities/universities-page";
 export { PartnersPage } from "./partners/partners-page";
 export { SectionPreviewPage } from "./questionnaire/section-preview-page";
+export { LegalListPage } from "./legal/legal-list-page";
+export { LegalEditorPage } from "./legal/legal-editor-page";
+export { LegalVersionPage } from "./legal/legal-version-page";

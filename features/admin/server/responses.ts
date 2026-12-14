@@ -1,4 +1,5 @@
 import "server-only";
+import { getAgreement } from "@/features/legal/server/legal";
 import { findSection, type Survey } from "@/features/survey/questionnaire";
 import { getProgress, roleText } from "@/features/survey/questionnaire/summary";
 import type { Submission, SubmissionSort } from "@/features/survey/server/submission-repository.types";
@@ -50,5 +51,5 @@ export async function getLatestResponses(limit: number): Promise<ResponseRow[]> 
 export async function getResponse(id: string) {
   const results = await getResultsOfSubmission(id);
   const submission = await results?.repository.findById(id);
-  return results && submission ? { ...toRow(results.survey, submission), answers: submission.answers } : null;
+  return results && submission ? { ...toRow(results.survey, submission), answers: submission.answers, agreement: await getAgreement(id) } : null;
 }

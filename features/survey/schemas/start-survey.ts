@@ -1,13 +1,18 @@
 import { z } from "zod";
 import { emailField } from "@/lib/validation";
 
-export const startSurveyFields = ["section", "consent", "email"] as const;
+export const startSurveyFields = ["section", "consent", "agree", "email"] as const;
 export type StartSurveyField = (typeof startSurveyFields)[number];
 
-export const startSurveySchema = z.object({
+const fields = {
   section: z.string({ error: "Choose who you are to continue." }).min(1, "Choose who you are to continue."),
   consent: z.literal("on", { error: "Tick the box to agree before you begin." }),
   email: emailField,
-});
+};
 
-export type StartSurveyInput = z.infer<typeof startSurveySchema>;
+/** `agree` is for the Terms & Conditions and the Privacy Policy, once there are any. */
+export const startSurveySchema = (mustAgree: boolean) =>
+  z.object({
+    ...fields,
+    agree: mustAgree ? z.literal("on", { error: "Agree to this before you begin." }) : z.string().optional(),
+  });
