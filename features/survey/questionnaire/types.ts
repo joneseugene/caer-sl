@@ -1,18 +1,38 @@
+import type { IconName } from "@/components/ui";
+
 /**
- * The questionnaire is data. Each section is a list of questions in two parts;
- * one renderer draws them and one schema builder validates them, so adding or
- * changing a question means editing a section file only.
+ * The questionnaire as the app uses it. It is stored in the database and edited
+ * in the admin area; one renderer draws every question and one validator checks
+ * the answers.
  */
 
-/** Show a question only when another question has one of these answers. */
-export type ShowIf = { question: string; anyOf: string[] };
+/** Ask a question only when another question has one of these answers. */
+export type ShowIf = { question: string; anyOf: readonly string[] };
+
+/** What an answer means to reports, whichever question asks for it. */
+export const questionRoles = ["region", "name"] as const;
+export type QuestionRole = (typeof questionRoles)[number];
+
+/** An option, rating grid item or table row. Answers store `value`; people see `label`. */
+export type Option = {
+  value: string;
+  label: string;
+  /** Can't be combined with other options, e.g. "None of the above". */
+  exclusive?: boolean;
+  /** Off: no longer offered, but past answers may contain it. */
+  active: boolean;
+};
 
 type Base = {
-  /** Questionnaire number, e.g. "A6". Also the answer key. */
+  /** The answer key. Never changes. */
   id: string;
+  /** The number respondents see, e.g. "A6". */
+  number: string;
   label: string;
   help?: string;
   showIf?: ShowIf;
+  role?: QuestionRole;
+  active: boolean;
 };
 
 export type TextQuestion = Base & {
@@ -35,7 +55,7 @@ export type NumberQuestion = Base & {
 
 export type SingleChoiceQuestion = Base & {
   type: "single";
-  options: readonly string[];
+  options: readonly Option[];
   /** Adds "Other (please specify)" with a text box. */
   other?: boolean;
   inline?: boolean;
@@ -43,24 +63,19 @@ export type SingleChoiceQuestion = Base & {
 
 export type MultiChoiceQuestion = Base & {
   type: "multi";
-  options: readonly string[];
+  options: readonly Option[];
   other?: boolean;
   /** "Tick up to three". */
   maxChoices?: number;
-  /** Options that can't be combined with others, e.g. "None of the above". */
-  exclusive?: readonly string[];
 };
 
-export type RatingQuestion = Base & {
-  type: "rating";
-  low: string;
-  high: string;
-};
+export type RatingQuestion = Base & { type: "rating"; low: string; high: string };
 
 export type RatingGridQuestion = Base & {
   type: "ratingGrid";
-  items: readonly string[];
-  scale: readonly [string, string, string, string, string];
+  options: readonly Option[];
+  /** What 1 to 5 mean. */
+  scale: readonly string[];
 };
 
 export type TableColumn = {
@@ -72,14 +87,17 @@ export type TableColumn = {
   /** This cell must not be more than that column's cell in the same row. */
   atMostColumn?: string;
   decimal?: boolean;
+  /** No longer asked, but past answers may contain it. */
+  retired?: boolean;
 };
 
 export type TableQuestion = Base & {
   type: "table";
   rowHeader: string;
   columns: readonly TableColumn[];
-  /** Fixed row labels. Leave out for rows the respondent adds (faculties, universities). */
-  rows?: readonly string[];
+  /** Respondents add their own rows (faculties, universities). Otherwise the rows are `options`. */
+  openRows?: boolean;
+  options: readonly Option[];
   /** For respondent-added rows: how many at most. */
   maxRows?: number;
   /** Adds a computed total row for number columns. */
@@ -97,21 +115,35 @@ export type Question =
   | RatingGridQuestion
   | TableQuestion;
 
-export type QuestionnairePart = {
+export const questionTypes = ["text", "number", "single", "multi", "rating", "ratingGrid", "table"] as const;
+export type QuestionType = Question["type"];
+
+/** One step of a section's form. */
+export type SurveyPart = { id: string; title: string; questions: readonly Question[] };
+
+export type SectionInfo = {
+  /** Used in URLs and saved with each response. Never changes. */
+  slug: string;
+  letter: string;
   title: string;
-  questions: readonly Question[];
+  icon: IconName;
+  /** First-person label on the "Who are you?" tile. */
+  choice: string;
+  examples: string;
+  greeting: string;
+  why: string;
+  haveReady: string;
+  privacy: string;
+  active: boolean;
 };
 
-export type Questionnaire = {
-  /** Section slug from data/sections.ts. */
-  section: string;
-  parts: readonly [QuestionnairePart, QuestionnairePart];
-};
+export type SurveySection = SectionInfo & { parts: readonly SurveyPart[] };
+export type Survey = readonly SurveySection[];
 
 /* ---------- Answer shapes ---------- */
 
 export type TableRowValue = Record<string, string>;
-/** Fixed rows are keyed by row label; added rows are a list with a "row" label cell. */
+/** Fixed rows are keyed by row value; added rows are a list with a "row" label cell. */
 export type TableValue = Record<string, TableRowValue> | TableRowValue[];
 
 export type AnswerValue = string | string[] | Record<string, string> | TableValue;

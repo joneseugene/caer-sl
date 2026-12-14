@@ -26,15 +26,21 @@ export function QuestionField({ question: q, answers, error, onChange }: Props) 
   return (
     <Wrapper
       id={`q-${q.id}`}
-      className="flex min-w-0 scroll-mt-24 flex-col gap-3 border-t border-line pt-7 first:border-0 first:pt-0"
+      className={cn(
+        "flex min-w-0 scroll-mt-24 flex-col gap-3",
+        // A follow-up sits under the answer that opened it.
+        q.showIf
+          ? "border-l-3 border-yellow pl-4 sm:ml-2 sm:pl-5"
+          : "border-t border-line pt-7 first:border-0 first:pt-0",
+      )}
       aria-describedby={error ? `${q.id}-error` : undefined}
     >
       {(() => {
         const Label = isGroup ? "legend" : "label";
         return (
-          <Label id={labelId} htmlFor={isGroup ? undefined : q.id} className="flex gap-3 text-[17px] font-semibold leading-snug">
+          <Label id={labelId} htmlFor={isGroup ? undefined : q.id} className={cn("flex items-start gap-3 text-[17px] font-semibold leading-snug", isGroup && (q.help ? "mb-2" : "mb-3"))}>
             <span className="mt-0.5 shrink-0 rounded bg-surface px-1.5 py-0.5 text-xs font-bold text-muted">
-              {q.id.split("_")[0]}
+              {q.number}
             </span>
             <span>{q.label}</span>
           </Label>

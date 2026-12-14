@@ -1,11 +1,12 @@
+import type { IconName } from "@/components/ui";
 import { routes } from "./routes";
 
 export type NavItem = {
   label: string;
   href: string;
-  /** Icon name from components/ui/icon.tsx (admin nav only). */
-  icon?: "dashboard" | "inbox";
 };
+
+export type AdminNavGroup = { label: string; items: (NavItem & { icon: IconName })[] };
 
 /** Public site header. Hash links point at sections of the home page. */
 export const publicNav: NavItem[] = [
@@ -15,7 +16,19 @@ export const publicNav: NavItem[] = [
 ];
 
 /** Admin sidebar. Add a feature's page here to put it in the menu. */
-export const adminNav: NavItem[] = [
-  { label: "Dashboard", href: routes.admin.dashboard, icon: "dashboard" },
-  { label: "Responses", href: routes.admin.responses, icon: "inbox" },
+export const adminNav: AdminNavGroup[] = [
+  {
+    label: "Overview",
+    items: [
+      { label: "Dashboard", href: routes.admin.dashboard, icon: "dashboard" },
+      { label: "Analytics", href: routes.admin.analytics, icon: "chart" },
+    ],
+  },
+  {
+    label: "Survey",
+    items: [
+      { label: "Questionnaire", href: routes.admin.questionnaire, icon: "list" },
+      { label: "Responses", href: routes.admin.responses, icon: "inbox" },
+    ],
+  },
 ];

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
-import { Container } from "@/components/ui";
+import { Container, EmptyState, Skeleton } from "@/components/ui";
 import { StartSurveyForm } from "@/features/survey";
+import { getOpenSurvey } from "@/features/survey/server/survey";
 
 export const metadata: Metadata = { title: siteConfig.survey.name };
 
@@ -21,14 +22,38 @@ export default function SurveyPage({ searchParams }: PageProps<"/survey">) {
           Tell us what happens to graduates after campus. It takes about {survey.minutes} minutes.
         </p>
       </header>
-      <Suspense fallback={<StartSurveyForm />}>
-        <StartSurveyFormWithParams searchParams={searchParams} />
+      <Suspense fallback={<StartSkeleton />}>
+        <StartSurvey searchParams={searchParams} />
       </Suspense>
     </Container>
   );
 }
 
-async function StartSurveyFormWithParams({ searchParams }: Pick<PageProps<"/survey">, "searchParams">) {
-  const { section } = await searchParams;
-  return <StartSurveyForm initialSection={typeof section === "string" ? section : undefined} />;
+async function StartSurvey({ searchParams }: Pick<PageProps<"/survey">, "searchParams">) {
+  const [{ section }, survey] = await Promise.all([searchParams, getOpenSurvey()]);
+  if (survey.length === 0) {
+    return (
+      <EmptyState icon="clipboard" title="The survey isn't open right now">
+        Please check back soon.
+      </EmptyState>
+    );
+  }
+  return (
+    <StartSurveyForm
+      // The browser doesn't need the questions yet.
+      sections={survey.map((s) => ({ ...s, parts: undefined }))}
+      initialSection={typeof section === "string" ? section : undefined}
+    />
+  );
+}
+
+function StartSkeleton() {
+  return (
+    <div role="status" className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} className="h-21" />
+      ))}
+    </div>
+  );
 }

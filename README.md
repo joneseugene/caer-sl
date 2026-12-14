@@ -5,7 +5,7 @@ The public website of the Centre for Academic Excellence and Research, Sierra Le
 
 - **Public pages:** home, the survey start page (`/survey`) and one page per respondent section (`/survey/[section]`). No account needed.
 - **Auth pages:** `/login`, `/forgot-password`, `/reset-password`. Only the admin signs in.
-- **Admin pages:** `/admin` (dashboard) and `/admin/responses`. Protected.
+- **Admin pages:** `/admin` (dashboard), `/admin/analytics`, `/admin/questionnaire` and `/admin/responses`. Protected.
 - Each email can submit each section once. Emails are stored only as a keyed hash.
 
 ## Getting started
@@ -14,6 +14,7 @@ The public website of the Centre for Academic Excellence and Research, Sierra Le
 npm install
 cp .env.example .env.local          # then fill it in
 npm run db:migrate   # creates the tables in Supabase (needs DIRECT_URL)
+npm run db:seed:survey   # loads the original questionnaire
 npm run db:seed -- --email you@example.com --name "Your Name"   # creates an admin; asks for the password
 npm run dev
 ```
@@ -29,6 +30,7 @@ Password reset emails are printed in the server log until a mail provider is set
 | `npm run db:migrate` | Applies migrations in `drizzle/` to the database |
 | `npm run db:generate` | Writes a new migration after you change `lib/db/schema.ts` |
 | `npm run db:studio` | Browses the database |
+| `npm run db:seed:survey` | Adds the original questionnaire; leaves existing sections alone |
 | `npm run db:seed -- --email … --name …` | Creates an admin, or resets an existing admin's name and password |
 
 ## How the code is organised
@@ -51,7 +53,7 @@ features/
   home/              home page sections and content
   survey/            respondent sections, start form, duplicate check, submission repository
   auth/              session, data access layer (requireAdmin), password reset, forms
-  admin/             admin shell, dashboard, responses table, admin queries
+  admin/             admin shell, dashboard, analytics, questionnaire editor, responses
 ```
 
 ### Adding things
@@ -66,15 +68,22 @@ Forms validate twice with one Zod schema: in the browser for instant feedback (`
 
 ### The questionnaire
 
-Each respondent section is data, in `features/survey/questionnaire/sections/` (one file per section, A to F),
-split into Part 1 and Part 2 as on the paper form. Question types: text, number, single choice, multiple choice,
-1 to 5 rating, rating grid and table (fixed rows or rows the respondent adds). Options like "Other (please specify)",
-"tick up to three", "None of the above", follow-ups shown only after a certain answer (`showIf`), computed totals and
-"can't be more than" checks are settings on the question.
+Sections, parts, questions and options live in the database and are managed at `/admin/questionnaire`. A change is live
+on the next page view. The original questionnaire is written down in `features/survey/seed/`; `npm run db:seed:survey`
+loads it. That command only adds sections that are missing, so it never undoes an admin's changes.
 
-One renderer (`features/survey/components/questions/`) draws every type, and one validator (`questionnaire/validate.ts`)
-checks answers in the browser before moving on and again on the server before saving. To change a question, edit the
-section file; nothing else needs to change. Every question can be skipped, as the consent statement promises.
+- **Types:** text, number, single choice, multiple choice, 1 to 5 rating, rating grid and table (fixed rows, or rows the
+  respondent adds). Each type's settings are in `survey_questions.config`.
+- **Follow-ups:** a question can depend on answers to an earlier choice or rating question in its section. Hidden
+  follow-ups are never saved. After every admin change the whole section is checked (`questionnaire/rules.ts`), and a
+  change that would leave a question waiting for an impossible answer is refused.
+- **Past answers stay readable:** answers are stored by question key and option value, which never change, so wording can.
+  Questions with answers can be deactivated but not deleted, their type is fixed, and removed options are kept as inactive.
+
+`features/survey/server/survey.ts` loads the questionnaire: `getSurvey()` for the admin area (everything) and
+`getOpenSurvey()` for respondents (active only). One renderer (`features/survey/components/questions/`) draws every type,
+and one validator (`questionnaire/validate.ts`) checks answers in the browser and again on the server. Every question can
+be skipped, as the consent statement promises.
 
 Answers are saved as a draft in the browser as people go, and submitted once at the end.
 
@@ -84,10 +93,11 @@ PostgreSQL on Supabase, through Drizzle (`lib/db/schema.ts`, migrations in `driz
 
 - `submissions`: one row per completed section, answers as JSON. A unique index on (email hash, section) makes
   the database itself refuse a second submission.
+- `survey_sections`, `survey_parts`, `survey_questions`, `survey_options`: the questionnaire.
 - `users`: people who can sign in to the admin area (email, name, bcrypt password hash).
 - `password_reset_tokens`: hashed one-time reset tokens.
 
-Row level security is on for all three tables with no policies, so Supabase's public REST API can't read them. The app
+Row level security is on for every table with no policies, so Supabase's public REST API can't read them. The app
 connects as the database owner. Without `DATABASE_URL`, local development keeps survey data in memory, and nobody can sign in to the admin area.
 
 Admins can filter responses by section, open any response, and download a section as CSV.

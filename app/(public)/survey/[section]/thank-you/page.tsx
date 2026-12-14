@@ -1,21 +1,31 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { routes } from "@/config/routes";
 import { ButtonLink, Container, Icon } from "@/components/ui";
-import { getSection, surveySections } from "@/features/survey";
-import { ClearDraft } from "@/features/survey/components/section-form";
+import { ClearDraft } from "@/features/survey";
+import { findSection } from "@/features/survey/questionnaire";
+import { getSurvey } from "@/features/survey/server/survey";
 
 export const metadata: Metadata = { title: "Thank you" };
 
-export function generateStaticParams() {
-  return surveySections.map((s) => ({ section: s.slug }));
-}
+type Props = PageProps<"/survey/[section]/thank-you">;
 
-export default async function ThankYouPage({ params }: PageProps<"/survey/[section]/thank-you">) {
-  const section = getSection((await params).section);
-  if (!section) notFound();
+export default function ThankYouPage({ params }: Props) {
   return (
     <Container className="flex max-w-[640px] flex-col items-center gap-5 py-24 text-center">
+      <Suspense fallback={null}>
+        <ThankYou params={params} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function ThankYou({ params }: Pick<Props, "params">) {
+  const section = findSection(await getSurvey(), (await params).section);
+  if (!section) notFound();
+  return (
+    <>
       <ClearDraft slug={section.slug} />
       <span className="flex size-16 items-center justify-center rounded-full bg-yellow text-navy">
         <Icon name="check" size={32} />
@@ -29,6 +39,6 @@ export default async function ThankYouPage({ params }: PageProps<"/survey/[secti
         <ButtonLink href={routes.survey} variant="outline">Answer another section</ButtonLink>
         <ButtonLink href={routes.home}>Back to the home page</ButtonLink>
       </div>
-    </Container>
+    </>
   );
 }

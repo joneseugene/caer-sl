@@ -3,20 +3,31 @@
 import { useActionState, useState } from "react";
 import { Alert, Button, Checkbox, Field, FieldError, Icon } from "@/components/ui";
 import { useFormValidation } from "@/hooks/use-form-validation";
+import { useFreshOnReturn } from "@/hooks/use-fresh-on-return";
 import { cn } from "@/lib/cn";
 import { initialFormState, type FormState } from "@/lib/form";
 import { startSurvey } from "../actions/start-survey";
-import { consentStatement, getSection, surveySections } from "../data/sections";
+import { consentStatement } from "../data/consent";
+import type { SectionInfo } from "../questionnaire";
 import { startSurveySchema, type StartSurveyField } from "../schemas/start-survey";
 
 /** Step 1 "Who are you?", then step 2 tailored to the choice: consent, email, begin. */
-export function StartSurveyForm({ initialSection }: { initialSection?: string } = {}) {
+type StartSurveyFormProps = { sections: SectionInfo[]; initialSection?: string };
+
+export function StartSurveyForm(props: StartSurveyFormProps) {
+  // The next person on this device must not find the last person's email.
+  const visit = useFreshOnReturn();
+  return <StartForm key={`${visit}:${props.initialSection}`} {...props} />;
+}
+
+function StartForm({ sections, initialSection = "" }: StartSurveyFormProps) {
+  const getSection = (slug: string) => sections.find((s) => s.slug === slug);
   const [state, formAction, pending] = useActionState(
     startSurvey,
     initialFormState as FormState<StartSurveyField>,
   );
   const { errors, onSubmit, clearError } = useFormValidation(startSurveySchema, state);
-  const [picked, setPicked] = useState<string>(state.values?.section ?? (getSection(initialSection ?? "") ? initialSection! : ""));
+  const [picked, setPicked] = useState<string>(state.values?.section ?? (getSection(initialSection) ? initialSection : ""));
   const section = getSection(picked);
 
   return (
@@ -26,7 +37,7 @@ export function StartSurveyForm({ initialSection }: { initialSection?: string } 
           <span className="text-blue">1.</span> Who are you?
         </legend>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
-          {surveySections.map((s) => {
+          {sections.map((s) => {
             const on = picked === s.slug;
             return (
               <label

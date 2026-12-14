@@ -62,16 +62,16 @@ export function RatingGrid({
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">{q.scale.map((s, i) => `${i + 1} = ${s}`).join(", ")}</p>
       <div className="flex flex-col divide-y divide-line rounded-lg border border-line bg-white">
-        {q.items.map((item, i) => (
-          <div key={item} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        {q.options.map((item, i) => (
+          <div key={item.value} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
             <span id={`${q.id}-item-${i}`} className="text-[15px]">
-              {item}
+              {item.label}
             </span>
             <RatingRow
               name={`${q.id}-${i}`}
-              value={grid[item]}
+              value={grid[item.value]}
               labelledBy={`${q.id}-item-${i}`}
-              onChange={(v) => onChange({ ...grid, [item]: v })}
+              onChange={(v) => onChange({ ...grid, [item.value]: v })}
             />
           </div>
         ))}

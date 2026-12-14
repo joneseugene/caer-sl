@@ -1,27 +1,52 @@
-import type { SectionSlug } from "../data/sections";
-import { sectionA } from "./sections/a-university-administrators";
-import { sectionB } from "./sections/b-private-employers";
-import { sectionC } from "./sections/c-graduates";
-import { sectionD } from "./sections/d-government-employers";
-import { sectionE } from "./sections/e-families";
-import { sectionF } from "./sections/f-professional-bodies";
-import type { Question, Questionnaire } from "./types";
-
-export const questionnaires: Record<SectionSlug, Questionnaire> = {
-  "university-administrators": sectionA,
-  "private-employers": sectionB,
-  graduates: sectionC,
-  "government-employers": sectionD,
-  families: sectionE,
-  "professional-bodies": sectionF,
-};
-
-export function getQuestionnaire(slug: string): Questionnaire | undefined {
-  return questionnaires[slug as SectionSlug];
-}
-
-export function allQuestions(q: Questionnaire): Question[] {
-  return q.parts.flatMap((p) => p.questions);
-}
+import { OTHER, type Question, type Survey, type SurveySection } from "./types";
 
 export * from "./types";
+
+export const allQuestions = (section: Pick<SurveySection, "parts">): Question[] => section.parts.flatMap((p) => p.questions);
+
+export const findSection = (survey: Survey, slug: string) => survey.find((s) => s.slug === slug);
+
+/** The wording of a stored option, item or row. Values without one are shown as they are. */
+export function optionLabel(question: Question, value: string): string {
+  if (!("options" in question)) return value;
+  return question.options.find((o) => o.value === value)?.label ?? value;
+}
+
+/** Every value a choice question accepts. */
+export function choiceValues(question: Question): string[] {
+  if (question.type !== "single" && question.type !== "multi") return [];
+  const values = question.options.map((o) => o.value);
+  return question.other ? [...values, OTHER] : values;
+}
+
+/**
+ * The questionnaire as respondents get it: only what is switched on. Follow-ups
+ * of a question that is off go with it, because their condition can't be met.
+ */
+export function openSurvey(survey: Survey): SurveySection[] {
+  return survey
+    .filter((s) => s.active)
+    .map((section) => ({
+      ...section,
+      parts: section.parts
+        .map((part) => ({ ...part, questions: part.questions.filter((q) => q.active).map(withoutRetired) }))
+        .filter((part) => part.questions.length > 0),
+    }));
+}
+
+export function withoutRetired(question: Question): Question {
+  switch (question.type) {
+    case "single":
+    case "multi":
+    case "ratingGrid":
+      return { ...question, options: question.options.filter((o) => o.active) };
+    case "table":
+      return {
+        ...question,
+        options: question.options.filter((o) => o.active),
+        columns: question.columns.filter((c) => !c.retired),
+      };
+    default:
+      return question;
+  }
+}

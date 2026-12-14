@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { isVisible } from "./visibility";
+import { choiceValues } from "./index";
+import { visibleQuestions } from "./visibility";
 import {
   OTHER,
   otherKey,
   type Answers,
   type Question,
-  type Questionnaire,
+  type SurveySection,
   type TableQuestion,
   type TableRowValue,
 } from "./types";
@@ -46,19 +47,20 @@ function parseNumber(raw: string, decimal?: boolean): number | string {
 }
 
 export function validateAnswers(
-  questionnaire: Questionnaire,
+  section: Pick<SurveySection, "parts">,
   rawAnswers: unknown,
-  partIndexes: number[] = questionnaire.parts.map((_, i) => i),
+  partIndexes: number[] = section.parts.map((_, i) => i),
 ): ValidationResult {
   const parsed = answersInput.safeParse(rawAnswers ?? {});
   const input = (parsed.success ? parsed.data : {}) as Answers;
   const errors: Record<string, string> = {};
   const data: Answers = {};
 
-  const questions = partIndexes.flatMap((i) => questionnaire.parts[i]?.questions ?? []);
   // Visibility depends on answers anywhere in the section, so judge it on the full input.
+  const visible = new Set(visibleQuestions(section, input));
+  const questions = partIndexes.flatMap((i) => section.parts[i]?.questions ?? []);
   for (const q of questions) {
-    if (!isVisible(q, input)) continue;
+    if (!visible.has(q)) continue;
     const error = validateQuestion(q, input, data);
     if (error) errors[q.id] = error;
   }
@@ -101,8 +103,7 @@ function validateQuestion(q: Question, input: Answers, out: Answers): string | u
 
     case "single": {
       if (isBlank(value)) return;
-      const allowed = q.other ? [...q.options, OTHER] : q.options;
-      if (typeof value !== "string" || !allowed.includes(value)) return "Choose one of the options.";
+      if (typeof value !== "string" || !choiceValues(q).includes(value)) return "Choose one of the options.";
       out[q.id] = value;
       if (value === OTHER) return takeOther(q.id, input, out);
       return;
@@ -111,12 +112,12 @@ function validateQuestion(q: Question, input: Answers, out: Answers): string | u
     case "multi": {
       if (isBlank(value) || (Array.isArray(value) && value.length === 0)) return;
       if (!Array.isArray(value)) return "Choose from the options.";
-      const allowed = q.other ? [...q.options, OTHER] : q.options;
+      const allowed = choiceValues(q);
       const picked = [...new Set((value as unknown[]).filter((v): v is string => typeof v === "string"))];
       if (picked.some((v) => !allowed.includes(v))) return "Choose from the options.";
       if (q.maxChoices && picked.length > q.maxChoices) return `Choose up to ${q.maxChoices}.`;
-      const exclusive = picked.find((v) => q.exclusive?.includes(v));
-      if (exclusive && picked.length > 1) return `"${exclusive}" can't be combined with other answers.`;
+      const exclusive = q.options.find((o) => o.exclusive && picked.includes(o.value));
+      if (exclusive && picked.length > 1) return `"${exclusive.label}" can't be combined with other answers.`;
       if (picked.length) out[q.id] = picked;
       if (picked.includes(OTHER)) return takeOther(q.id, input, out);
       return;
@@ -133,11 +134,11 @@ function validateQuestion(q: Question, input: Answers, out: Answers): string | u
       if (isBlank(value)) return;
       if (typeof value !== "object" || Array.isArray(value)) return "Choose a rating for each item.";
       const grid: Record<string, string> = {};
-      for (const item of q.items) {
-        const v = (value as Record<string, unknown>)[item];
+      for (const item of q.options) {
+        const v = (value as Record<string, unknown>)[item.value];
         if (isBlank(v)) continue;
-        if (typeof v !== "string" || !/^[1-5]$/.test(v)) return `Choose a rating from 1 to 5 for "${item}".`;
-        grid[item] = v;
+        if (typeof v !== "string" || !/^[1-5]$/.test(v)) return `Choose a rating from 1 to 5 for "${item.label}".`;
+        grid[item.value] = v;
       }
       if (Object.keys(grid).length) out[q.id] = grid;
       return;
@@ -157,22 +158,21 @@ function takeOther(id: string, input: Answers, out: Answers): string | undefined
 
 function validateTable(q: TableQuestion, value: unknown, out: Answers): string | undefined {
   if (isBlank(value)) return;
-  const fixed = !!q.rows;
+  const fixed = !q.openRows;
   if (fixed ? typeof value !== "object" || Array.isArray(value) : !Array.isArray(value)) {
     return "Fill in the table.";
   }
 
-  const entries: [string, unknown][] = fixed
-    ? q.rows!.map((label) => [label, (value as Record<string, unknown>)[label]])
-    : (value as unknown[]).map((row, i) => [String(i + 1), row]);
+  const entries: { key: string; name: string; row: unknown }[] = fixed
+    ? q.options.map((o) => ({ key: o.value, name: o.label, row: (value as Record<string, unknown>)[o.value] }))
+    : (value as unknown[]).map((row, i) => ({ key: String(i), name: `Row ${i + 1}`, row }));
 
   if (!fixed && entries.length > (q.maxRows ?? 20)) return `Add at most ${q.maxRows ?? 20} rows.`;
 
   const cleanRows: [string, TableRowValue][] = [];
-  for (const [key, row] of entries) {
+  for (const { key, name: rowName, row } of entries) {
     if (!row || typeof row !== "object") continue;
     const clean: TableRowValue = {};
-    const rowName = fixed ? key : `Row ${key}`;
     for (const col of q.columns) {
       if (col.sumOf) continue;
       const cell = (row as Record<string, unknown>)[col.id];
@@ -192,7 +192,7 @@ function validateTable(q: TableQuestion, value: unknown, out: Answers): string |
       }
     }
     if (Object.keys(clean).length === 0) continue;
-    const label = fixed ? key : clean.row;
+    const label = fixed ? rowName : clean.row;
     if (!fixed && !label) return `${rowName}: give the ${q.rowHeader.toLowerCase()} name.`;
 
     for (const col of q.columns) {

@@ -14,10 +14,16 @@ export const routes = {
   },
   admin: {
     dashboard: "/admin",
+    analytics: "/admin/analytics",
     responses: "/admin/responses",
     response: (id: string) => `/admin/responses/${id}`,
-    responsesFor: (section?: string) => (section ? `/admin/responses?section=${section}` : "/admin/responses"),
-    exportCsv: (section: string) => `/admin/responses/export?section=${section}`,
+    exportCsv: "/admin/responses/export",
+    questionnaire: "/admin/questionnaire",
+    section: (slug: string) => `/admin/questionnaire/${slug}`,
+    sectionPreview: (slug: string) => `/admin/questionnaire/${slug}/preview`,
+    question: (slug: string, key: string) => `/admin/questionnaire/${slug}/questions/${key}`,
+    newQuestion: (slug: string, start: { part: string } | { copy: string }) =>
+      `/admin/questionnaire/${slug}/questions?${new URLSearchParams(start)}`,
   },
 } as const;
 

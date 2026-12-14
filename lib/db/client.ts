@@ -22,7 +22,9 @@ export function getDb(): Database | null {
     return null;
   }
   return memoryStore("db", () =>
-    drizzle(postgres(url, { prepare: false, max: 5 }), { schema }),
+    // Idle connections are closed after 20 seconds. Kept longer, the network can drop
+    // them unnoticed (a laptop going to sleep, say) and the next query fails.
+    drizzle(postgres(url, { prepare: false, max: 5, idle_timeout: 20 }), { schema }),
   );
 }
 
