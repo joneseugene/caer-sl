@@ -3,6 +3,7 @@
 import { cn } from "@/lib/cn";
 import { OTHER, type MultiChoiceQuestion, type Option, type SingleChoiceQuestion } from "../../questionnaire";
 import { OptionPill, inputClass } from "./shared";
+import { UniversitySelect } from "./university-select";
 
 type Props<Q> = {
   question: Q;
@@ -30,21 +31,33 @@ function OtherInput({ id, value, onChange }: { id: string; value: unknown; onCha
   );
 }
 
-export function SingleChoice({ question: q, value, otherValue, onChange, onOtherChange }: Props<SingleChoiceQuestion>) {
+export function SingleChoice({ question: q, value, otherValue, onChange, onOtherChange, invalid }: Props<SingleChoiceQuestion> & { invalid?: boolean }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className={cn("flex gap-2", q.inline ? "flex-wrap" : "flex-col sm:grid sm:grid-cols-2")}>
-        {withOther(q).map((opt) => (
-          <OptionPill
-            key={opt.value}
-            type="radio"
-            name={q.id}
-            label={opt.label}
-            checked={value === opt.value}
-            onChange={() => onChange(opt.value)}
-          />
-        ))}
-      </div>
+      {q.list ? (
+        <UniversitySelect
+          id={q.id}
+          options={q.options}
+          value={typeof value === "string" ? value : ""}
+          onChange={onChange}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `${q.id}-error` : undefined}
+          className={cn(inputClass, "max-w-xl")}
+        />
+      ) : (
+        <div className={cn("flex gap-2", q.inline ? "flex-wrap" : "flex-col sm:grid sm:grid-cols-2")}>
+          {withOther(q).map((opt) => (
+            <OptionPill
+              key={opt.value}
+              type="radio"
+              name={q.id}
+              label={opt.label}
+              checked={value === opt.value}
+              onChange={() => onChange(opt.value)}
+            />
+          ))}
+        </div>
+      )}
       {value === OTHER && <OtherInput id={q.id} value={otherValue} onChange={onOtherChange} />}
       {typeof value === "string" && value && (
         <button type="button" onClick={() => onChange("")} className="self-start text-sm text-muted underline hover:text-navy">

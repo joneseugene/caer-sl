@@ -1,4 +1,14 @@
-import { allQuestions, type Answers, type Question, type QuestionRole, type Survey, type SurveySection } from "./index";
+import {
+  allQuestions,
+  OTHER,
+  optionLabel,
+  otherKey,
+  type Answers,
+  type Question,
+  type QuestionRole,
+  type Survey,
+  type SurveySection,
+} from "./index";
 import { visibleQuestions } from "./visibility";
 
 /**
@@ -14,6 +24,17 @@ export function firstAnswer(answers: Record<string, unknown>, ids: readonly stri
   for (const id of ids) {
     const v = answers[id];
     if (typeof v === "string" && v) return v;
+  }
+  return null;
+}
+
+/** A respondent's region or institution in words, with what they typed for "Other". */
+export function roleText(survey: Survey, answers: Record<string, unknown>, role: QuestionRole): string | null {
+  for (const q of survey.flatMap(allQuestions)) {
+    const value = answers[q.id];
+    if (q.role !== role || typeof value !== "string" || !value) continue;
+    const other = answers[otherKey(q.id)];
+    return value === OTHER && typeof other === "string" ? other : optionLabel(q, value);
   }
   return null;
 }

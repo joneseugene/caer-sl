@@ -36,9 +36,9 @@ export const sectionE: SeedSection = {
       title: "Graduates you know",
       questions: [
         { id: "E11", type: "single", label: "Before today, had you heard of a national ranking of universities?", options: yesNo, inline: true },
-        { id: "E12_graduates", type: "number", label: "How many graduates are in your household or close family?", min: 0, max: 200 },
+        { id: "E12_graduates", showIf: { question: "E7", anyOf: ["Yes"] }, type: "number", label: "How many graduates are in your household or close family?", min: 0, max: 200 },
         {
-          id: "E12_working", type: "number", label: "Of these, how many are in work now?", min: 0, max: 200,
+          id: "E12_working", showIf: { question: "E12_graduates", test: "more", anyOf: ["0"] }, type: "number", label: "Of these, how many are in work now?", min: 0, max: 200,
           atMost: { question: "E12_graduates", message: "This can't be more than the number of graduates." },
         },
         {

@@ -1,4 +1,4 @@
-import { OTHER, optionLabel, type Question } from "@/features/survey/questionnaire";
+import { OTHER, optionLabel, type Option, type Question } from "@/features/survey/questionnaire";
 import type { ValueCount } from "@/features/survey/server/submission-repository.types";
 
 export type AnswerSummary =
@@ -12,6 +12,9 @@ export type AnswerSummary =
 
 const sum = (values: ValueCount[]) => values.reduce((n, v) => n + v.count, 0);
 
+const unlisted = (options: readonly Option[], values: ValueCount[]) =>
+  [...new Set(values.map((v) => String(v.value)))].filter((v) => v !== OTHER && !options.some((o) => o.value === v));
+
 /** Turns the distinct answers to one question into something a chart can show. */
 export function summariseAnswers(q: Question, values: ValueCount[]): AnswerSummary {
   switch (q.type) {
@@ -22,6 +25,8 @@ export function summariseAnswers(q: Question, values: ValueCount[]): AnswerSumma
       // Options no longer offered are listed only if someone chose them.
       const options = [
         ...q.options.filter((o) => o.active || countOf(o.value) > 0).map((o) => o.value),
+        // Typed before this question had a list, or since taken off it.
+        ...(q.type === "single" && q.list ? unlisted(q.options, values) : []),
         ...(q.other || countOf(OTHER) > 0 ? [OTHER] : []),
       ];
       return {

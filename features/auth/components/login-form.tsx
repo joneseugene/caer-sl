@@ -20,6 +20,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       {next && <input type="hidden" name="next" value={next} />}
       <Field
         label="Email"
+        required
         name="email"
         type="email"
         autoComplete="username"
@@ -30,6 +31,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       <div className="flex flex-col gap-1.5">
         <Field
           label="Password"
+          required
           name="password"
           type="password"
           autoComplete="current-password"

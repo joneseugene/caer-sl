@@ -18,7 +18,7 @@ export async function SectionPreviewPage({ params }: { params: Promise<{ section
       <PageHeader title="Preview" description="Try the form as a respondent. Nothing is saved or sent." />
       <div className="max-w-[880px]">
         {section.parts.length ? (
-          <SectionForm section={section} preview />
+          <SectionForm section={section} preview email="name@example.com" />
         ) : (
           <Card padding="none">
             <EmptyState icon="list" title="No active questions yet">

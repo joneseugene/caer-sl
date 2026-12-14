@@ -6,8 +6,18 @@ import type { IconName } from "@/components/ui";
  * the answers.
  */
 
-/** Ask a question only when another question has one of these answers. */
-export type ShowIf = { question: string; anyOf: readonly string[] };
+/** How an earlier answer is judged. "belowLimit": less than the question that limits it. "anyZero": a table with a 0 in it. */
+export const conditionTests = ["oneOf", "more", "less", "equal", "belowLimit", "anyZero", "answered"] as const;
+export type ConditionTest = (typeof conditionTests)[number];
+
+/** Ask a question only when another question has one of these answers, or passes the test. */
+export type ShowIf = {
+  question: string;
+  /** The answers to wait for, or the number to compare with. */
+  anyOf: readonly string[];
+  /** Defaults to "oneOf". */
+  test?: ConditionTest;
+};
 
 /** What an answer means to reports, whichever question asks for it. */
 export const questionRoles = ["region", "name"] as const;
@@ -31,6 +41,10 @@ type Base = {
   label: string;
   help?: string;
   showIf?: ShowIf;
+  /** Don't ask when this earlier question was answered, e.g. a phone number already given. */
+  unlessAnswered?: string;
+  /** Can't be left blank by anyone who is asked it. */
+  required?: boolean;
   role?: QuestionRole;
   active: boolean;
 };
@@ -38,8 +52,11 @@ type Base = {
 export type TextQuestion = Base & {
   type: "text";
   multiline?: boolean;
-  inputType?: "text" | "tel" | "email" | "url";
+  /** "contact" takes a phone number or an email address. */
+  inputType?: "text" | "tel" | "email" | "url" | "contact";
   placeholder?: string;
+  /** Starts filled in with the email the person began the survey with. */
+  prefill?: "email";
 };
 
 export type NumberQuestion = Base & {
@@ -55,6 +72,8 @@ export type NumberQuestion = Base & {
 
 export type SingleChoiceQuestion = Base & {
   type: "single";
+  /** The options come from the list admins keep, shown as a searchable dropdown. */
+  list?: "universities";
   options: readonly Option[];
   /** Adds "Other (please specify)" with a text box. */
   other?: boolean;
@@ -81,7 +100,9 @@ export type RatingGridQuestion = Base & {
 export type TableColumn = {
   id: string;
   label: string;
-  type: "number" | "text" | "rating";
+  type: "number" | "text" | "rating" | "university";
+  /** For "university": the list to choose from. Other names are typed in and stored as they are. */
+  options?: readonly Option[];
   /** Computed, read-only: the sum of these columns in the same row. */
   sumOf?: readonly string[];
   /** This cell must not be more than that column's cell in the same row. */

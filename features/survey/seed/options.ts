@@ -13,7 +13,7 @@ export const maleFemaleTotal = [
   { id: "total", label: "Total", type: "number", sumOf: ["male", "female"] },
 ] as const;
 export const universityReadiness = [
-  { id: "row", label: "Institution", type: "text" },
+  { id: "row", label: "Institution", type: "university" },
   { id: "number", label: "Number hired", type: "number" },
   { id: "readiness", label: "Job readiness (1 to 5)", type: "rating" },
 ] as const;

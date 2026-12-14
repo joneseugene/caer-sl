@@ -39,7 +39,7 @@ export const sectionD: SeedSection = {
           rows: ["Permanent and pensionable", "Contract", "Internship, youth service or attachment", "Temporary or casual"],
         },
         {
-          id: "D11", type: "multi", label: "Through which routes were these graduates recruited?", other: true,
+          id: "D11", showIf: { question: "D10", test: "more", anyOf: ["0"] }, type: "multi", label: "Through which routes were these graduates recruited?", other: true,
           options: [
             "Public Service Commission or Human Resource Management Office", "Direct recruitment by the institution",
             "Donor or project funded recruitment", "Transfer from another Ministry, Department or Agency",
@@ -48,19 +48,18 @@ export const sectionD: SeedSection = {
         },
         { id: "D12_approved", type: "number", label: "How many graduate level posts were approved for recruitment in the last 12 months?", min: 0 },
         {
-          id: "D12_filled", type: "number", label: "How many of those posts were filled?", min: 0,
+          id: "D12_filled", showIf: { question: "D12_approved", test: "more", anyOf: ["0"] }, type: "number", label: "How many of those posts were filled?", min: 0,
           atMost: { question: "D12_approved", message: "Posts filled can't be more than posts approved." },
         },
         {
-          id: "D13", type: "multi", label: "If some posts were not filled, what were the reasons?", other: true,
+          id: "D13", showIf: { question: "D12_filled", test: "belowLimit", anyOf: [] }, type: "multi", label: "If some posts were not filled, what were the reasons?", other: true,
           options: [
             "Recruitment freeze or budget limit", "Slow approval process", "Too few qualified applicants",
-            "Pay and conditions were not attractive", "Posts were in locations applicants did not want", "Not applicable",
+            "Pay and conditions were not attractive", "Posts were in locations applicants did not want",
           ],
-          exclusive: ["Not applicable"],
         },
         {
-          id: "D14", type: "table", label: "Which universities did most of your recent graduate recruits come from, and how ready for work were they?",
+          id: "D14", showIf: { question: "D10", test: "more", anyOf: ["0"] }, type: "table", label: "Which universities did most of your recent graduate recruits come from, and how ready for work were they?",
           help: "Job readiness: 1 = Very poor, 5 = Very good.", rowHeader: "Institution", maxRows: 10,
           columns: universityReadiness.map((c) => (c.id === "number" ? { ...c, label: "Number recruited" } : c)),
         },
@@ -78,7 +77,7 @@ export const sectionD: SeedSection = {
           atMost: { question: "D16_hosted", message: "This can't be more than the number hosted." },
         },
         { id: "D17", type: "single", label: "Does the institution have a formal arrangement with any university, such as an agreement on training or research?", options: yesNo, inline: true },
-        { id: "D17_name", type: "text", label: "Name of the university", showIf: { question: "D17", anyOf: ["Yes"] } },
+        { id: "D17_name", type: "single", list: "universities", other: true, label: "Name of the university", showIf: { question: "D17", anyOf: ["Yes"] } },
         { id: "D18", type: "single", label: "Of the graduates appointed in the last three years, what share are still with the institution after two years?", options: [...retentionShares, "Not known"] },
         { id: "D19", type: "single", label: "Over the next 12 months, how do you expect graduate recruitment to change?", options: [...recruitmentOutlook, "No recruitment is expected because of budget limits"] },
         { id: "D20", type: "text", multiline: true, label: "Which fields of study does the institution need most in new graduates?" },

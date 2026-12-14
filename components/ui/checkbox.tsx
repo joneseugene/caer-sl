@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { FieldError } from "./field";
+import { FieldError, RequiredMark } from "./field";
 
 type CheckboxProps = Omit<ComponentProps<"input">, "type"> & {
   name: string;
@@ -22,7 +22,10 @@ export function Checkbox({ name, label, error, id, ...props }: CheckboxProps) {
           className="mt-0.5 size-5.5 shrink-0 accent-blue"
           {...props}
         />
-        <span>{label}</span>
+        <span>
+          {label}
+          {props.required && <RequiredMark />}
+        </span>
       </label>
       <FieldError id={errorId} message={error} />
     </div>

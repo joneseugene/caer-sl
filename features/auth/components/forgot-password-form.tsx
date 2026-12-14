@@ -20,6 +20,7 @@ export function ForgotPasswordForm() {
     <form action={action} onSubmit={onSubmit} noValidate className="flex flex-col gap-4.5">
       <Field
         label="Email"
+        required
         name="email"
         type="email"
         autoComplete="username"

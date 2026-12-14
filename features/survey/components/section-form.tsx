@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { submitSection, type SubmitSectionState } from "../actions/submit-section";
 import type { AnswerValue, Answers, SurveySection } from "../questionnaire";
 import { validateAnswers } from "../questionnaire/validate";
-import { fitAnswers, visibleQuestions } from "../questionnaire/visibility";
+import { fitAnswers, visibleQuestions, withPrefill } from "../questionnaire/visibility";
 import { QuestionField } from "./questions/question-field";
 
 export const draftKey = (slug: string) => `caer-survey-draft:${slug}`;
@@ -18,6 +18,8 @@ type SectionFormProps = {
   section: SurveySection;
   /** For admins trying a section out: nothing is saved or sent. */
   preview?: boolean;
+  /** The email this person began with, for questions that start filled in with it. */
+  email?: string;
 };
 
 /**
@@ -30,13 +32,14 @@ export function SectionForm(props: SectionFormProps) {
   return <PartsForm key={visit} {...props} />;
 }
 
-function PartsForm({ section, preview = false }: SectionFormProps) {
+function PartsForm({ section, preview = false, email }: SectionFormProps) {
   const { slug } = section;
   const [chosenPart, setPart] = useState(0);
   // There may be fewer parts than a moment ago, if an admin changed the section.
   const part = Math.min(chosenPart, section.parts.length - 1);
   const [draft, setAnswers] = useState<Answers>({});
-  const answers = useMemo(() => fitAnswers(section, draft), [section, draft]);
+  const typed = useMemo(() => fitAnswers(section, draft), [section, draft]);
+  const answers = useMemo(() => withPrefill(section, typed, email), [section, typed, email]);
   const [checked, setChecked] = useState(false);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
@@ -55,8 +58,8 @@ function PartsForm({ section, preview = false }: SectionFormProps) {
   }, [slug, preview]);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(draftKey(slug), JSON.stringify(answers));
-  }, [answers, loaded, slug]);
+    if (loaded) localStorage.setItem(draftKey(slug), JSON.stringify(typed));
+  }, [typed, loaded, slug]);
 
   // Server errors: jump to the part holding the first one.
   const [seenState, setSeenState] = useState(state);
@@ -82,7 +85,7 @@ function PartsForm({ section, preview = false }: SectionFormProps) {
     requestAnimationFrame(() => {
       const el = document.getElementById(`q-${first}`);
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
-      el?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+      el?.querySelector<HTMLElement>("input, textarea, [role=combobox]")?.focus({ preventScroll: true });
     });
   }
 
@@ -142,7 +145,13 @@ function PartsForm({ section, preview = false }: SectionFormProps) {
         </p>
         <h2 className="font-serif text-[28px] font-semibold leading-tight">{current.title}</h2>
         <p className="text-[15px] text-muted">
-          Skip any question you prefer not to answer.
+          {visible.some((q) => q.required) ? (
+            <>
+              Questions marked <span className="font-semibold text-danger">*</span> are required. You can skip the others.
+            </>
+          ) : (
+            "Skip any question you prefer not to answer."
+          )}
           {!preview && " Your answers are saved on this device as you go."}
         </p>
       </div>
@@ -162,7 +171,7 @@ function PartsForm({ section, preview = false }: SectionFormProps) {
 
       <div className="flex flex-col gap-7 rounded-xl border border-line bg-white p-5 sm:p-8">
         {visible.map((q) => (
-          <QuestionField key={q.id} question={q} answers={answers} error={errors[q.id] || undefined} onChange={change} />
+          <QuestionField key={q.id} question={q} answers={answers} error={errors[q.id] || undefined} email={email} onChange={change} />
         ))}
         {visible.length === 0 && <p className="text-muted">Nothing to answer here, based on your earlier answers.</p>}
       </div>

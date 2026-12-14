@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -11,7 +12,10 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { UserRole } from "../user-roles";
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 /** One completed respondent section. The email is stored only as a keyed hash. */
 export const submissions = pgTable(
@@ -95,6 +99,36 @@ export const surveyReviewers = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.surveyId] }), index("survey_reviewers_survey_idx").on(t.surveyId)],
 );
 
+/* ---------- Managed lists ---------- */
+
+/** The universities people choose from in survey forms. */
+export const universities = pgTable(
+  "universities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** What answers store: the name it was added with. It never changes, so the name can be corrected. */
+    value: text("value").notNull().unique(),
+    name: text("name").notNull(),
+    /** Off: no longer offered, but still read in past answers. */
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("universities_name_unique").on(sql`lower(${t.name})`)],
+);
+
+/** Organisations shown on the home page. */
+export const partners = pgTable("partners", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  url: text("url"),
+  /** The image file itself. Logos are small, so they need no separate file storage. */
+  logo: bytea("logo").notNull(),
+  logoType: text("logo_type").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /* ---------- The questionnaire ---------- */
 
 /** A group of respondents and the questions they answer. */
@@ -150,7 +184,12 @@ export const surveyQuestions = pgTable(
     role: text("role"),
     /** Ask this only when that question has one of these answers. */
     showIfQuestion: text("show_if_question").references((): AnyPgColumn => surveyQuestions.key),
+    /** How that answer is judged, e.g. "more". Null: it has to be one of the values. */
+    showIfTest: text("show_if_test"),
+    /** The answers to wait for, or the number to compare with. */
     showIfValues: text("show_if_values").array(),
+    /** Whoever is asked this can't leave it blank. */
+    required: boolean("required").notNull().default(false),
     position: integer("position").notNull(),
     active: boolean("active").notNull().default(true),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

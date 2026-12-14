@@ -42,6 +42,10 @@ const paths = {
   eye: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   list: <><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" /></>,
   branch: <><path d="M6 4v10a4 4 0 0 0 4 4h9" /><path d="m15 14 4 4-4 4" /></>,
+  book: <><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z" /><path d="M12 6v14" /></>,
+  bulb: <><path d="M9 17c0-2-3-3.5-3-8a6 6 0 0 1 12 0c0 4.5-3 6-3 8z" /><path d="M10 21h4" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c5 5 5 13 0 18-5-5-5-13 0-18z" /></>,
+  shield: <><path d="m12 3 8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
   trendDown: <><path d="m4 7 6 6 4-4 6 8" /><path d="M15 17h5v-5" /></>,
 } as const;
 

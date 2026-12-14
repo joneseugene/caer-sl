@@ -68,7 +68,7 @@ async function SectionGate({ section }: { section: SurveySection }) {
       </Card>
     );
   }
-  return <SectionForm section={section} />;
+  return <SectionForm section={section} email={session.email} />;
 }
 
 function SectionSkeleton() {

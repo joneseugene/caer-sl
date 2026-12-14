@@ -26,7 +26,7 @@ export const sectionF: SeedSection = {
       questions: [
         { id: "F9_graduates", type: "number", label: "In the last 12 months, how many new members or registrants were university graduates?", min: 0 },
         {
-          id: "F9_local", type: "number", label: "How many of them came from Sierra Leonean universities?", min: 0,
+          id: "F9_local", showIf: { question: "F9_graduates", test: "more", anyOf: ["0"] }, type: "number", label: "How many of them came from Sierra Leonean universities?", min: 0,
           atMost: { question: "F9_graduates", message: "This can't be more than the number of graduate members." },
         },
         { id: "F10", type: "single", label: "Does the body accredit, recognise or inspect university programmes?", options: yesNo, inline: true },
@@ -34,12 +34,12 @@ export const sectionF: SeedSection = {
           id: "F11", type: "table", label: "If your body runs a licensing or qualifying examination, show the results of candidates from Sierra Leonean universities in the last examination.",
           rowHeader: "Institution", maxRows: 15, totalRow: true,
           columns: [
-            { id: "row", label: "Institution", type: "text" },
+            { id: "row", label: "Institution", type: "university" },
             { id: "candidates", label: "Candidates", type: "number" },
             { id: "passed", label: "Passed", type: "number", atMostColumn: "candidates" },
           ],
         },
-        { id: "F12", type: "single", label: "Of the new graduate members you admitted, roughly what share were in work in the profession within 12 months?", options: [...retentionShares, "Not known"] },
+        { id: "F12", showIf: { question: "F9_graduates", test: "more", anyOf: ["0"] }, type: "single", label: "Of the new graduate members you admitted, roughly what share were in work in the profession within 12 months?", options: [...retentionShares, "Not known"] },
         {
           id: "F13", type: "single", label: "In your field, how does the number of graduates compare with the number of jobs available?",
           options: ["More graduates than jobs", "About balanced", "More jobs than graduates", "Not sure"],

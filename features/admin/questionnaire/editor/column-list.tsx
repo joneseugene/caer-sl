@@ -8,6 +8,7 @@ const columnTypes = [
   { value: "number", label: "Number" },
   { value: "text", label: "Text" },
   { value: "rating", label: "Rating, 1 to 5" },
+  { value: "university", label: "University" },
 ];
 
 type ColumnListProps = {

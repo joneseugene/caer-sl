@@ -1,5 +1,5 @@
 import { DataTable } from "@/components/data-table";
-import { optionLabel, type Question, type RatingGridQuestion, type TableQuestion, type TableRowValue } from "@/features/survey/questionnaire";
+import { cellLabel, optionLabel, type Question, type RatingGridQuestion, type TableQuestion, type TableRowValue } from "@/features/survey/questionnaire";
 import { formatAnswer } from "@/features/survey/questionnaire/format";
 
 /** The database doesn't keep the order of keys, so put them back in the questionnaire's. */
@@ -30,7 +30,11 @@ type Row = { key: string; label: string; cells: TableRowValue };
 
 function AnswerTable({ question, value }: { question: TableQuestion; value: unknown }) {
   const rows: Row[] = Array.isArray(value)
-    ? (value as TableRowValue[]).map((cells, i) => ({ key: String(i), label: cells.row ?? "", cells }))
+    ? (value as TableRowValue[]).map((cells, i) => ({
+        key: String(i),
+        label: cellLabel(question.columns.find((c) => c.id === "row"), cells.row ?? ""),
+        cells,
+      }))
     : inOrder(value as Record<string, TableRowValue>, question).map(([key, cells]) => ({ key, label: optionLabel(question, key), cells }));
   return (
     <div className="overflow-hidden rounded-lg border border-line">
@@ -50,8 +54,8 @@ function AnswerTable({ question, value }: { question: TableQuestion; value: unkn
             .map((c) => ({
               id: c.id,
               header: c.label,
-              align: c.type === "text" ? ("left" as const) : ("right" as const),
-              cell: (r: Row) => r.cells[c.id] ?? "–",
+              align: c.type === "text" || c.type === "university" ? ("left" as const) : ("right" as const),
+              cell: (r: Row) => cellLabel(c, r.cells[c.id] ?? "–"),
             })),
         ]}
       />

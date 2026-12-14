@@ -1,27 +1,27 @@
-import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
-import { Icon } from "./icon";
+import { Combobox, type SelectOption } from "./combobox";
 
-export type SelectOption = { value: string; label: string };
+/** What a control's onChange gets, the same shape as a native input's event. */
+export type SelectChange = { target: { value: string } };
 
-type SelectProps = ComponentProps<"select"> & { label: string; options: readonly SelectOption[] };
+type SelectProps = {
+  /** Read out by screen readers. */
+  label: string;
+  value: string | number;
+  options: readonly SelectOption[];
+  onChange: (event: SelectChange) => void;
+  className?: string;
+};
 
-/** A compact native select. `label` is read out by screen readers. */
-export function Select({ label, options, className, ...props }: SelectProps) {
+/** A compact searchable select, for toolbars. */
+export function Select({ label, value, options, onChange, className }: SelectProps) {
   return (
-    <span className={cn("relative inline-flex", className)}>
-      <select
-        aria-label={label}
-        className="h-10 w-full cursor-pointer appearance-none rounded-md border border-line-strong bg-white pl-3 pr-9 text-sm font-medium text-navy hover:border-line-input"
-        {...props}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="chevronDown" size={16} className="pointer-events-none absolute right-3 top-3 text-muted" />
-    </span>
+    <Combobox
+      aria-label={label}
+      value={String(value)}
+      options={options}
+      onChange={(next) => onChange({ target: { value: next } })}
+      className={cn("h-10 rounded-md border border-line-strong bg-white px-3 text-sm font-medium text-navy hover:border-line-input", className)}
+    />
   );
 }

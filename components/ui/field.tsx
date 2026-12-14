@@ -17,6 +17,7 @@ export function Field({ label, name, error, hint, id, className, ...props }: Fie
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={inputId} className="text-[15px] font-semibold text-navy">
         {label}
+        {props.required && <RequiredMark />}
       </label>
       <input
         id={inputId}
@@ -36,6 +37,21 @@ export function Field({ label, name, error, hint, id, className, ...props }: Fie
       )}
       <FieldError id={errorId} message={error} />
     </div>
+  );
+}
+
+/**
+ * The red star of a required field. Screen readers already hear "required" from
+ * an input with that attribute; `spoken` says it for everything else.
+ */
+export function RequiredMark({ spoken = false }: { spoken?: boolean }) {
+  return (
+    <>
+      <span aria-hidden="true" className="ml-0.5 font-semibold text-danger">
+        *
+      </span>
+      {spoken && <span className="sr-only"> (required)</span>}
+    </>
   );
 }
 

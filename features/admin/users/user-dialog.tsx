@@ -84,6 +84,7 @@ export function UserDialog({ surveys, user, isYou }: UserDialogProps) {
             {problem && <Alert tone="error">{problem.message}</Alert>}
             <TextInput
               label="Name"
+              required
               autoComplete="off"
               value={values.name}
               error={errors.name}
@@ -91,6 +92,7 @@ export function UserDialog({ surveys, user, isYou }: UserDialogProps) {
             />
             <TextInput
               label="Email"
+              required={!user}
               type="email"
               autoComplete="off"
               disabled={Boolean(user)}

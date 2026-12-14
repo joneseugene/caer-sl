@@ -1,8 +1,10 @@
 "use client";
 
 import { Button, Icon } from "@/components/ui";
-import type { TableQuestion, TableRowValue, TableValue } from "../../questionnaire";
+import { cn } from "@/lib/cn";
+import { cellLabel, type TableQuestion, type TableRowValue, type TableValue } from "../../questionnaire";
 import { cellInputClass } from "./shared";
+import { UniversityCell } from "./university-select";
 
 function computeRow(q: TableQuestion, row: TableRowValue): TableRowValue {
   const out = { ...row };
@@ -31,6 +33,7 @@ export function TableInput({
     : (Array.isArray(value) && value.length ? (value as TableRowValue[]) : [{}]).map((r, i) => [String(i), r]);
 
   const dataColumns = q.columns.filter((c) => !(c.id === "row" && !fixed));
+  const firstColumn = q.columns.find((c) => c.id === "row");
   const max = q.maxRows ?? 20;
 
   function setCell(key: string, col: string, cell: string) {
@@ -71,12 +74,19 @@ export function TableInput({
           </thead>
           <tbody>
             {rows.map(([key, row], i) => {
-              const rowLabel = fixed ? q.options[i].label : row.row || `Row ${i + 1}`;
+              const rowLabel = fixed ? q.options[i].label : cellLabel(firstColumn, row.row ?? "") || `Row ${i + 1}`;
               return (
                 <tr key={key} className="border-t border-line">
-                  <th scope="row" className="px-3 py-2 font-medium">
+                  <th scope="row" className={cn("px-3 py-2 font-medium", !fixed && "align-top")}>
                     {fixed ? (
                       rowLabel
+                    ) : firstColumn?.type === "university" ? (
+                      <UniversityCell
+                        label={`${q.rowHeader}, row ${i + 1}`}
+                        options={firstColumn.options ?? []}
+                        value={row.row ?? ""}
+                        onChange={(v) => setCell(key, "row", v)}
+                      />
                     ) : (
                       <input
                         aria-label={`${q.rowHeader}, row ${i + 1}`}
@@ -87,11 +97,18 @@ export function TableInput({
                     )}
                   </th>
                   {dataColumns.map((c) => (
-                    <td key={c.id} className="px-3 py-2">
+                    <td key={c.id} className={cn("px-3 py-2", !fixed && "align-top")}>
                       {c.sumOf ? (
                         <output aria-label={`${rowLabel}, ${c.label}`} className="block px-2.5 font-semibold">
                           {row[c.id] || "–"}
                         </output>
+                      ) : c.type === "university" ? (
+                        <UniversityCell
+                          label={`${rowLabel}, ${c.label}`}
+                          options={c.options ?? []}
+                          value={row[c.id] ?? ""}
+                          onChange={(v) => setCell(key, c.id, v)}
+                        />
                       ) : (
                         <input
                           aria-label={`${rowLabel}, ${c.label}`}
@@ -106,7 +123,7 @@ export function TableInput({
                     </td>
                   ))}
                   {!fixed && (
-                    <td className="px-2">
+                    <td className="px-2 py-2 align-top">
                       <button
                         type="button"
                         aria-label={`Remove row ${i + 1}`}

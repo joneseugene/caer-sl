@@ -41,6 +41,6 @@ export async function startSurvey(
     };
   }
 
-  await startRespondentSession({ emailHash, section: section.slug });
+  await startRespondentSession({ emailHash, email, section: section.slug });
   redirect(routes.surveySection(section.slug));
 }

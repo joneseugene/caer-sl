@@ -2,7 +2,7 @@
 
 import { SelectInput, Switch, TextInput } from "@/components/ui";
 import { allQuestions } from "@/features/survey/questionnaire";
-import { optionWords, usesOptions, type SettingsDraft } from "../draft";
+import { canPrefillEmail, optionWords, usesOptions, type SettingsDraft } from "../draft";
 import { ColumnList } from "./column-list";
 import { OptionList } from "./option-list";
 import { Group, type EditorProps } from "./question-editor";
@@ -11,6 +11,7 @@ const formats = [
   { value: "text", label: "Any text" },
   { value: "email", label: "Email address" },
   { value: "tel", label: "Phone number" },
+  { value: "contact", label: "Phone number or email address" },
   { value: "url", label: "Web link" },
 ];
 
@@ -44,21 +45,44 @@ export function TypeSettings(props: EditorProps) {
               <TextInput label="Example in the box (optional)" {...bind(props, "placeholder")} />
             </div>
           )}
+          {canPrefillEmail(s) && (
+            <Switch
+              label="Start with the email they began with"
+              hint="Saves typing it again. They can change or clear it."
+              checked={s.prefillEmail}
+              onChange={(prefillEmail) => changeSettings({ prefillEmail })}
+            />
+          )}
         </Group>
       );
     case "number":
       return <NumberSettings {...props} />;
     case "single":
       return (
-        <Group title="Options">
-          <Options {...props} />
-          <OtherSwitch {...props} />
+        <Group title="Options" error={errors["settings.universities"]}>
           <Switch
-            label="Show options side by side"
-            hint="Best for a few short options, like Yes and No."
-            checked={s.inline}
-            onChange={(inline) => changeSettings({ inline })}
+            label="Use the list of universities"
+            hint={
+              props.answers > 0
+                ? "This is fixed because people have answered."
+                : "Shows a searchable dropdown that always ends with “Other (please specify)”. Keep the list up to date on the Universities page."
+            }
+            checked={s.universities}
+            disabled={props.answers > 0}
+            onChange={(universities) => changeSettings({ universities })}
           />
+          {!s.universities && (
+            <>
+              <Options {...props} />
+              <OtherSwitch {...props} />
+              <Switch
+                label="Show options side by side"
+                hint="Best for a few short options, like Yes and No."
+                checked={s.inline}
+                onChange={(inline) => changeSettings({ inline })}
+              />
+            </>
+          )}
         </Group>
       );
     case "multi":
@@ -157,6 +181,14 @@ function TableSettings(props: EditorProps) {
           <TextInput label="Heading of the first column" placeholder="e.g. Level of study" {...bind(props, "rowHeader")} />
           {s.openRows && <TextInput label="Most rows allowed" placeholder="20" inputMode="numeric" {...bind(props, "maxRows")} />}
         </div>
+        {s.openRows && (
+          <Switch
+            label="Each row is a university"
+            hint="People choose from the list of universities, or type one that isn't there."
+            checked={s.universityRows}
+            onChange={(universityRows) => changeSettings({ universityRows })}
+          />
+        )}
         {usesOptions(draft) && <Options {...props} />}
       </Group>
       <Group title="Columns and totals">
@@ -183,7 +215,7 @@ function TableSettings(props: EditorProps) {
 function Options({ draft, errors, change, section, questionKey, answers }: EditorProps) {
   const opens: Record<string, string[]> = {};
   for (const q of allQuestions(section)) {
-    if (!questionKey || q.showIf?.question !== questionKey) continue;
+    if (!questionKey || q.showIf?.question !== questionKey || q.showIf.test) continue;
     for (const value of q.showIf.anyOf) (opens[value] ??= []).push(`“${q.label}”`);
   }
   return (

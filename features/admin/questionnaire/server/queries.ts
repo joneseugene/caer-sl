@@ -1,5 +1,5 @@
 import "server-only";
-import { aliasedTable, and, asc, count, eq, exists, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { aliasedTable, and, asc, count, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { requireAdmin } from "@/features/auth/server";
 import { allQuestions, questionTypes, type QuestionType } from "@/features/survey/questionnaire";
 import { getCurrentSurvey, getResultsOfSection, requireResults } from "../../server/survey-access";
@@ -86,14 +86,13 @@ export async function listAllQuestions(
   const active = sql<boolean>`(${questions.active} and ${sections.active})`;
   const only = <T extends string>(picked: T[], value: T, condition: SQL) =>
     picked.length === 1 ? (picked[0] === value ? condition : sql`not (${condition})`) : undefined;
+  const conditional = sql`(${questions.showIfQuestion} is not null or jsonb_exists(${questions.config}, 'unlessAnswered'))`;
   const where = and(
     eq(sections.surveyId, current.info.id),
     filters.sections.length ? inArray(sections.slug, filters.sections) : undefined,
     filters.types.length ? inArray(questions.type, filters.types) : undefined,
     only(filters.statuses, "active", active),
-    filters.asked.length === 1
-      ? filters.asked[0] === "some" ? isNotNull(questions.showIfQuestion) : isNull(questions.showIfQuestion)
-      : undefined,
+    only(filters.asked, "some", conditional),
     pattern
       ? or(
           ilike(questions.number, pattern),

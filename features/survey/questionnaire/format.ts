@@ -1,5 +1,5 @@
-import { allQuestions, optionLabel, originalKey } from "./index";
-import { OTHER, otherKey, type Question, type SurveySection, type TableRowValue } from "./types";
+import { allQuestions, cellLabel, optionLabel, originalKey } from "./index";
+import { OTHER, otherKey, type Question, type SurveySection, type TableQuestion, type TableRowValue } from "./types";
 
 type Answers = Record<string, unknown>;
 
@@ -42,12 +42,12 @@ export function toCsvColumns(section: SurveySection): { key: string; header: str
           cols.push({
             key: `${id}:${row.value}:${col.id}`,
             header: `${name} ${row.label} - ${col.label}`,
-            read: (a) => String((a[id] as Record<string, TableRowValue> | undefined)?.[row.value]?.[col.id] ?? ""),
+            read: (a) => cellLabel(col, String((a[id] as Record<string, TableRowValue> | undefined)?.[row.value]?.[col.id] ?? "")),
           });
         }
       }
     } else if (question.type === "table") {
-      cols.push({ key: id, header: `${name} (rows as JSON)`, read: (a) => (a[id] ? JSON.stringify(a[id]) : "") });
+      cols.push({ key: id, header: `${name} (rows as JSON)`, read: (a) => (a[id] ? JSON.stringify(labelRows(question, a[id])) : "") });
     } else if (question.type === "multi") {
       cols.push({ key: id, header: name, read: (a) => (Array.isArray(a[id]) ? (a[id] as string[]).map((v) => optionLabel(question, v)).join("; ") : "") });
     } else {
@@ -59,6 +59,14 @@ export function toCsvColumns(section: SurveySection): { key: string; header: str
   }
   return cols;
 }
+
+/** Rows that people added, with the current names of universities. */
+const labelRows = (question: TableQuestion, rows: unknown) =>
+  Array.isArray(rows)
+    ? (rows as TableRowValue[]).map((row) =>
+        Object.fromEntries(Object.entries(row).map(([id, cell]) => [id, cellLabel(question.columns.find((c) => c.id === id), cell)])),
+      )
+    : rows;
 
 export function csvEscape(value: string): string {
   // Neutralise spreadsheet formulas, then quote.

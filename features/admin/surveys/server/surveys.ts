@@ -101,6 +101,7 @@ function copyConfig(config: Record<string, unknown>, newKey: (key: string) => st
   const next = { ...config };
   const atMost = config.atMost as { question: string } | undefined;
   if (atMost) next.atMost = { ...atMost, question: newKey(atMost.question) };
+  if (typeof config.unlessAnswered === "string") next.unlessAnswered = newKey(config.unlessAnswered);
   if (Array.isArray(config.columns)) next.columns = (config.columns as TableColumn[]).filter((c) => !c.retired);
   return next;
 }
