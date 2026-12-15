@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Dialog } from "./dialog";
 import { Icon } from "./icon";
@@ -14,8 +14,12 @@ const clamps = {
 } as const;
 
 type ReadMoreProps = {
-  /** The text, cut to `lines` lines on the card. */
-  children: ReactNode;
+  /** The text, cut to `lines` lines on the card. May be left out when `always` is set. */
+  children?: ReactNode;
+  /** Show the button even when nothing is cut: the dialog holds more than the text. */
+  always?: boolean;
+  /** The button's words. */
+  label?: string;
   lines: keyof typeof clamps;
   /** The dialog's title, and who or what "Read more" is about for screen readers. */
   title: string;
@@ -24,16 +28,24 @@ type ReadMoreProps = {
   full: ReactNode;
   className?: string;
   textClassName?: string;
-  /** The element holding the text. */
-  as?: "div" | "blockquote";
 };
 
 /**
  * Keeps cards the same size: long text stops after a few lines, and only then
  * does a "Read more" button appear, opening the whole of it in a dialog.
  */
-export function ReadMore({ children, lines, title, description, full, className, textClassName, as: Text = "div" }: ReadMoreProps) {
-  const textRef = useRef<HTMLElement>(null);
+export function ReadMore({
+  children,
+  always = false,
+  label = "Read more",
+  lines,
+  title,
+  description,
+  full,
+  className,
+  textClassName,
+}: ReadMoreProps) {
+  const textRef = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -50,16 +62,20 @@ export function ReadMore({ children, lines, title, description, full, className,
 
   return (
     <div className={cn("flex flex-col items-start gap-2", className)}>
-      <Text ref={textRef as RefObject<HTMLQuoteElement & HTMLDivElement>} className={cn(clamps[lines], textClassName)}>
-        {children}
-      </Text>
-      {cut && (
+      {children && (
+        <div ref={textRef} className={cn(clamps[lines], textClassName)}>
+          {children}
+        </div>
+      )}
+      {(cut || always) && (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1 rounded-sm text-[15px] font-semibold text-blue hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+          // At the bottom of a stretched card, so the buttons of a row line up.
+          className="mt-auto inline-flex items-center gap-1 rounded-sm text-[15px] font-semibold text-blue hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
         >
-          Read more<span className="sr-only">: {title}</span>
+          {label}
+          <span className="sr-only">: {title}</span>
           <Icon name="arrowRight" size={16} />
         </button>
       )}

@@ -32,24 +32,28 @@ async function TeamList() {
             const photo = person.hasPhoto ? routes.teamPhoto(person.id, +person.updatedAt) : null;
             return (
               <li key={person.id} className="flex flex-col items-center gap-4 rounded-xl border border-line bg-white p-6 text-center">
-                <PersonPhoto name={person.name} src={photo} className="size-36 text-3xl ring-4 ring-surface" />
-                <div className="flex flex-col gap-1">
-                  <h3 className="line-clamp-2 text-xl font-bold leading-snug">{person.name}</h3>
-                  <p className="line-clamp-2 font-semibold text-blue">{person.role}</p>
+                <PersonPhoto name={person.name} src={photo} className="size-32 text-3xl ring-4 ring-surface" />
+                {/* One line each, so every card's text starts at the same height. The details show them whole. */}
+                <div className="flex w-full min-w-0 flex-col gap-0.5">
+                  <h3 className="truncate text-lg font-bold leading-snug" title={person.name}>
+                    {person.name}
+                  </h3>
+                  <p className="truncate text-xs font-semibold uppercase tracking-wider text-blue" title={person.role}>
+                    {person.role}
+                  </p>
                 </div>
-                {person.bio && (
-                  <ReadMore
-                    lines={3}
-                    title={person.name}
-                    description={person.role}
-                    className="items-center"
-                    textClassName="whitespace-pre-line text-[15px] text-muted"
-                    full={<PersonDetail name={person.name} bio={person.bio} url={person.url} photo={photo} />}
-                  >
-                    {person.bio}
-                  </ReadMore>
-                )}
-                {person.url && <ProfileLink name={person.name} url={person.url} className="mt-auto" />}
+                <ReadMore
+                  always
+                  label="View details"
+                  lines={3}
+                  title={person.name}
+                  description={person.role}
+                  className="w-full flex-1 items-center gap-4"
+                  textClassName="whitespace-pre-line text-[15px] text-muted"
+                  full={<PersonDetail name={person.name} bio={person.bio} url={person.url} photo={photo} />}
+                >
+                  {person.bio}
+                </ReadMore>
               </li>
             );
           })}
@@ -61,15 +65,19 @@ async function TeamList() {
   );
 }
 
-type PersonDetailProps = { name: string; bio: string; url: string | null; photo: string | null };
+type PersonDetailProps = { name: string; bio: string | null; url: string | null; photo: string | null };
 
-/** The whole of someone's card, in the "Read more" dialog. */
+/** Everything about someone, in the "View details" dialog: the optional parts only show here. */
 function PersonDetail({ name, bio, url, photo }: PersonDetailProps) {
   return (
     <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
       <PersonPhoto name={name} src={photo} className="size-40 text-4xl ring-4 ring-surface" />
       <div className="flex min-w-0 flex-col gap-4">
-        <p className="whitespace-pre-line text-base leading-relaxed text-muted">{bio}</p>
+        {bio ? (
+          <p className="whitespace-pre-line text-base leading-relaxed text-muted">{bio}</p>
+        ) : (
+          <p className="text-base text-muted">No biography yet.</p>
+        )}
         {url && <ProfileLink name={name} url={url} />}
       </div>
     </div>

@@ -7,6 +7,7 @@ export * from "./combobox";
 export * from "./confirm-dialog";
 export * from "./container";
 export * from "./dialog";
+export * from "./dialog-card";
 export * from "./dropdown";
 export * from "./empty-state";
 export * from "./field";

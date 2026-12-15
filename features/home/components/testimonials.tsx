@@ -1,4 +1,4 @@
-import { Container, Icon, PersonPhoto, ReadMore, SectionHeading } from "@/components/ui";
+import { Container, DialogCard, Icon, PersonPhoto, SectionHeading } from "@/components/ui";
 import { routes } from "@/config/routes";
 import { MIN_TESTIMONIALS } from "@/features/site-content/sections";
 import { getSiteContent } from "@/features/site-content/server/site-content";
@@ -20,26 +20,27 @@ export async function Testimonials() {
             const photo = t.hasPhoto ? routes.testimonialPhoto(t.id, +t.updatedAt) : null;
             return (
               <li key={t.id}>
-                <figure className="flex h-full flex-col gap-5 rounded-xl border border-line bg-white p-6">
-                  <Icon name="quote" size={30} className="text-yellow" />
-                  <ReadMore
-                      as="blockquote"
-                      className="flex-1"
-                      lines={5}
-                      title={t.name}
-                      description={t.role}
-                      textClassName="whitespace-pre-line text-[17px] leading-relaxed"
-                      full={
-                        <figure className="flex flex-col gap-5">
-                          <blockquote className="whitespace-pre-line text-[17px] leading-relaxed">{t.quote}</blockquote>
-                          <Caption name={t.name} role={t.role} photo={photo} />
-                        </figure>
-                      }
-                    >
-                      {t.quote}
-                    </ReadMore>
-                  <Caption name={t.name} role={t.role} photo={photo} />
-                </figure>
+                {/* The whole card opens the full quote. */}
+                <DialogCard
+                  className="h-full"
+                  title={t.name}
+                  description={t.role}
+                  label={`Read ${t.name}'s full testimonial`}
+                  full={
+                    <figure className="flex flex-col gap-5">
+                      <blockquote className="whitespace-pre-line text-[17px] leading-relaxed">{t.quote}</blockquote>
+                      <Caption name={t.name} role={t.role} photo={photo} />
+                    </figure>
+                  }
+                >
+                  <figure className="flex h-full flex-col gap-5 rounded-xl border border-line bg-white p-6 transition-colors group-hover:border-line-input">
+                    <Icon name="quote" size={30} className="text-yellow" />
+                    <blockquote className="flex-1">
+                      <p className="line-clamp-5 whitespace-pre-line text-[17px] leading-relaxed">{t.quote}</p>
+                    </blockquote>
+                    <Caption name={t.name} role={t.role} photo={photo} />
+                  </figure>
+                </DialogCard>
               </li>
             );
           })}
@@ -55,7 +56,11 @@ function Caption({ name, role, photo }: { name: string; role: string | null; pho
       <PersonPhoto name={name} src={photo} className="size-16 text-lg ring-2 ring-surface" />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-semibold">{name}</span>
-        {role && <span className="line-clamp-2 text-sm text-muted">{role}</span>}
+        {role && (
+          <span className="truncate text-sm text-muted" title={role}>
+            {role}
+          </span>
+        )}
       </span>
     </figcaption>
   );
