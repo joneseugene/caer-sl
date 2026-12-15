@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Container, Icon, Skeleton } from "@/components/ui";
 import { routes } from "@/config/routes";
+import { AudienceTabs, RankingPillars, RankingSteps } from "@/features/home";
+import { SURVEY_START_ID } from "@/features/home/components/audience-tabs";
 import { StartSurveyForm, SurveyClosed } from "@/features/survey";
 import { describeSchedule, nextSurvey, surveyTitle, type SurveyInfo } from "@/features/survey/questionnaire/schedule";
 import { listCurrentVersions } from "@/features/legal/server/legal";
@@ -12,11 +14,22 @@ export const metadata: Metadata = { title: "Take the survey" };
 
 export default function SurveyPage({ searchParams }: PageProps<"/survey">) {
   return (
-    <Container className="flex max-w-[1080px] flex-col gap-12 pb-18 pt-14">
-      <Suspense fallback={<StartSkeleton />}>
-        <Surveys searchParams={searchParams} />
+    <>
+      {/* First, what each kind of person gets from taking part. */}
+      <Suspense>
+        <AudienceTabs />
       </Suspense>
-    </Container>
+      <Container id={SURVEY_START_ID} className="flex max-w-[1080px] flex-col gap-12 pb-18 pt-14">
+        <Suspense fallback={<StartSkeleton />}>
+          <Surveys searchParams={searchParams} />
+        </Suspense>
+      </Container>
+      {/* Last, what the answers are for. */}
+      <Suspense>
+        <RankingPillars />
+        <RankingSteps />
+      </Suspense>
+    </>
   );
 }
 

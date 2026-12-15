@@ -47,9 +47,18 @@ const paths = {
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c5 5 5 13 0 18-5-5-5-13 0-18z" /></>,
   shield: <><path d="m12 3 8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
   trendDown: <><path d="m4 7 6 6 4-4 6 8" /><path d="M15 17h5v-5" /></>,
+  scale: <><path d="M12 4v16" /><path d="M8 20h8" /><path d="M5 7h14" /><path d="M2 14 5 7l3 7a3 3 0 0 1-6 0z" /><path d="m16 14 3-7 3 7a3 3 0 0 1-6 0z" /></>,
+  leaf: <><path d="M5 19C5 10 10 4 20 4c0 10-6 15-14 15z" /><path d="M4 20c4-5 7-8 11-11" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  quote: <><path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3" /><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3" /></>,
+  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>,
 } as const;
 
 export type IconName = keyof typeof paths;
+
+/** Every icon, e.g. for a picker. */
+export const iconNames = Object.keys(paths) as IconName[];
 
 export function Icon({
   name,

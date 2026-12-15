@@ -1,6 +1,7 @@
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -173,6 +174,102 @@ export const partners = pgTable("partners", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ---------- Public website ---------- */
+
+/**
+ * The wording of one part of the public website, e.g. "hero". A part without a
+ * row shows its starting text from the code. See features/site-content.
+ */
+export const siteContent = pgTable("site_content", {
+  key: text("key").primaryKey(),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+});
+
+/** Events CAER-SL has held or taken part in, shown on the website. */
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** In the event's web address. Set once, so shared links keep working. */
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    /** See lib/rich-text.ts. */
+    details: jsonb("details").$type<RichNode>().notNull(),
+    startsOn: date("starts_on", { mode: "date" }).notNull(),
+    /** Null: a one-day event. */
+    endsOn: date("ends_on", { mode: "date" }),
+    location: text("location"),
+    url: text("url"),
+    urlLabel: text("url_label"),
+    /** Optional, like the logo of a partner: stored in the database. */
+    image: bytea("image"),
+    imageType: text("image_type"),
+    /** Describes the picture for people who can't see it. */
+    imageAlt: text("image_alt"),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("events_starts_on_idx").on(t.startsOn)],
+);
+
+/** What people say about CAER-SL. The home page shows them once there are enough. */
+export const testimonials = pgTable("testimonials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  quote: text("quote").notNull(),
+  name: text("name").notNull(),
+  /** e.g. "Student, Fourah Bay College". */
+  role: text("role"),
+  photo: bytea("photo"),
+  photoType: text("photo_type"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** The people on the Team page, in the order admins set. */
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Their job, e.g. "Chief Executive Officer". */
+    role: text("role").notNull(),
+    bio: text("bio"),
+    /** A profile page, e.g. LinkedIn. */
+    url: text("url"),
+    photo: bytea("photo"),
+    photoType: text("photo_type"),
+    /** Smaller comes first. */
+    position: integer("position").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("team_members_position_idx").on(t.position)],
+);
+
+/** Sent with the contact form on the website. */
+export const contactMessages = pgTable(
+  "contact_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    organisation: text("organisation"),
+    /** One of contactTopics in features/contact. */
+    topic: text("topic").notNull(),
+    message: text("message").notNull(),
+    /** When an admin first opened it. Null: new. */
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("contact_messages_created_at_idx").on(t.createdAt)],
+);
 
 /* ---------- The questionnaire ---------- */
 

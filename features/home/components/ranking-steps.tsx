@@ -1,18 +1,21 @@
 import { Container, Icon, SectionHeading } from "@/components/ui";
+import { getSiteContent } from "@/features/site-content/server/site-content";
 import { cn } from "@/lib/cn";
-import { steps } from "../data/content";
+
+const columns: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
 
 /** From the survey to the results. Runs down on small screens and across on large ones. */
-export function RankingSteps() {
+export async function RankingSteps() {
+  const { heading, items } = await getSiteContent("steps");
   return (
     <section id="how" className="border-y border-line bg-surface">
       <Container className="flex flex-col gap-8 py-14 md:gap-10 md:py-18">
-        <SectionHeading>From your answers to the ranking</SectionHeading>
-        <ol className="grid lg:grid-cols-4">
-          {steps.map((s, i) => {
-            const last = i === steps.length - 1;
+        <SectionHeading>{heading}</SectionHeading>
+        <ol className={cn("grid", columns[items.length])}>
+          {items.map((s, i) => {
+            const last = i === items.length - 1;
             return (
-              <li key={s.title} className={cn("relative flex gap-5 lg:flex-col lg:pr-8", !last && "pb-8 lg:pb-0")}>
+              <li key={i} className={cn("relative flex gap-5 lg:flex-col lg:pr-8", !last && "pb-8 lg:pb-0")}>
                 {!last && (
                   <span
                     aria-hidden="true"

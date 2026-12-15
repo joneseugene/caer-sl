@@ -18,3 +18,4 @@ export * from "./meter";
 export * from "./select";
 export * from "./skeleton";
 export * from "./toast";
+export * from "./person-photo";

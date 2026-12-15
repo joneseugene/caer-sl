@@ -1,6 +1,9 @@
 export { AudienceTabs } from "./components/audience-tabs";
+export { Faq } from "./components/faq";
 export { Hero } from "./components/hero";
+export { Testimonials } from "./components/testimonials";
 export { Partners } from "./components/partners";
+export { PastEvents } from "./components/past-events";
 export { RankingPillars } from "./components/ranking-pillars";
 export { RankingSteps } from "./components/ranking-steps";
 export { Services } from "./components/services";

@@ -11,6 +11,16 @@ export const routes = {
   surveyStart: (slug?: string) => (slug ? `/survey?section=${slug}` : "/survey"),
   /** `version` changes with the picture, so browsers can keep it for good. */
   partnerLogo: (id: string, version: number) => `/partners/${id}/logo?v=${version}`,
+  events: "/events",
+  event: (slug: string) => `/events/${slug}`,
+  /** Like partnerLogo, the link changes with the picture. */
+  eventImage: (id: string, version: number) => `/event-images/${id}?v=${version}`,
+  /** Parts of the home page. */
+  team: "/#team",
+  contact: "/#contact",
+  /** Like partnerLogo, the link changes with the photo. */
+  teamPhoto: (id: string, version: number) => `/photos/team/${id}?v=${version}`,
+  testimonialPhoto: (id: string, version: number) => `/photos/testimonials/${id}?v=${version}`,
   /** Keys are the kinds of document in features/legal. */
   legal: { terms: "/terms", privacy: "/privacy" },
   auth: {
@@ -28,6 +38,14 @@ export const routes = {
     users: "/admin/users",
     universities: "/admin/universities",
     partners: "/admin/partners",
+    website: "/admin/website",
+    websiteSection: (key: string) => `/admin/website/${key}`,
+    events: "/admin/events",
+    newEvent: "/admin/events/new",
+    event: (id: string) => `/admin/events/${id}`,
+    team: "/admin/team",
+    testimonials: "/admin/testimonials",
+    messages: "/admin/messages",
     legal: "/admin/legal",
     legalDocument: (kind: string) => `/admin/legal/${kind}`,
     legalVersion: (kind: string, version: number) => `/admin/legal/${kind}/${version}`,

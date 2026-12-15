@@ -3,10 +3,10 @@ import { publicNav } from "@/config/navigation";
 import { routes } from "@/config/routes";
 import { ButtonLink, Container, Dropdown, Icon, Logo } from "@/components/ui";
 
-/** The links sit in the bar on large screens and in a menu on small ones. */
+/** Stays at the top as people scroll. The links sit in the bar on large screens and in a menu on small ones. */
 export function SiteHeader() {
   return (
-    <header className="border-b border-line bg-white">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
       <Container className="flex items-center justify-between gap-3 py-3.5">
         <Logo />
         <div className="flex items-center gap-1 sm:gap-2 lg:gap-6">

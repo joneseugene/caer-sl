@@ -1,30 +1,32 @@
 import { Container, Icon, SectionHeading } from "@/components/ui";
-import { pillars, promises } from "../data/content";
+import { getSiteContent } from "@/features/site-content/server/site-content";
 
-const maxWeight = Math.max(...pillars.map((p) => p.weight));
-
-export function RankingPillars() {
+export async function RankingPillars() {
+  const { heading, intro, promiseHeading, promises, pillars } = await getSiteContent("ranking");
+  const maxWeight = Math.max(1, ...pillars.map((p) => p.weight));
   return (
     <section id="ranking" className="border-t border-line">
       <Container className="grid gap-10 py-14 md:py-18 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
         <div className="flex flex-col gap-5">
-          <SectionHeading>What makes a good university?</SectionHeading>
-          <p className="text-muted">We ask six simple questions. The bigger the share, the more it counts.</p>
-          <div className="rounded-xl bg-yellow-soft p-5">
-            <h3 className="mb-3 font-bold">Our promise to you</h3>
-            <ul className="flex flex-col gap-2.5 text-base">
-              {promises.map((p) => (
-                <li key={p} className="flex items-start gap-2.5">
-                  <Icon name="check" size={18} strokeWidth={2.6} className="mt-1 shrink-0" />
-                  {p}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SectionHeading>{heading}</SectionHeading>
+          {intro && <p className="text-muted">{intro}</p>}
+          {promises.length > 0 && (
+            <div className="rounded-xl bg-yellow-soft p-5">
+              <h3 className="mb-3 font-bold">{promiseHeading}</h3>
+              <ul className="flex flex-col gap-2.5 text-base">
+                {promises.map((p, i) => (
+                  <li key={i} className="flex items-start gap-2.5">
+                    <Icon name="check" size={18} strokeWidth={2.6} className="mt-1 shrink-0" />
+                    {p.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         <ul className="flex min-w-0 flex-col divide-y divide-line">
-          {pillars.map((p) => (
-            <li key={p.name} className="flex gap-4 py-4.5 first:pt-0 last:pb-0">
+          {pillars.map((p, i) => (
+            <li key={i} className="flex gap-4 py-4.5 first:pt-0 last:pb-0">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-soft text-blue">
                 <Icon name={p.icon} size={22} />
               </span>

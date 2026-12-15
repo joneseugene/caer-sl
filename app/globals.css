@@ -27,6 +27,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Links to a part of a page stop below the sticky site header. */
+  scroll-padding-top: 5.5rem;
 }
 
 body {
