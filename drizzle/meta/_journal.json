@@ -71,6 +71,20 @@
       "when": 1797250574010,
       "tag": "0009_terms_and_agreements",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797332327449,
+      "tag": "0010_website_content_and_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797335389161,
+      "tag": "0011_team_testimonials_messages",
+      "breakpoints": true
     }
   ]
 }

@@ -4,21 +4,18 @@ import { siteConfig } from "@/config/site";
 import { routes } from "@/config/routes";
 import { Container } from "@/components/ui";
 import { LegalLinks } from "@/features/legal/legal-links";
+import { phoneHref } from "@/features/site-content/sections";
+import { getSiteContent } from "@/features/site-content/server/site-content";
 import { PoweredBy } from "./powered-by";
 
 export function SiteFooter() {
-  const { contact } = siteConfig;
   return (
-    <footer id="contact" className="mt-auto bg-navy-deep text-[15px] text-white/75">
+    <footer className="mt-auto bg-navy-deep text-[15px] text-white/75">
       <Container className="flex flex-wrap items-center gap-x-10 gap-y-3 py-10">
         <span className="font-bold text-white">{siteConfig.name}</span>
-        <span>{contact.address}</span>
-        <a href={`mailto:${contact.email}`} className="text-yellow hover:underline">
-          {contact.email}
-        </a>
-        <a href={contact.phoneHref} className="text-yellow hover:underline">
-          {contact.phone}
-        </a>
+        <Suspense>
+          <ContactDetails />
+        </Suspense>
         <Link href={routes.auth.login} className="text-white/60 hover:text-white sm:ml-auto">
           Admin sign in
         </Link>
@@ -35,5 +32,20 @@ export function SiteFooter() {
         </Container>
       </div>
     </footer>
+  );
+}
+
+async function ContactDetails() {
+  const contact = await getSiteContent("contact");
+  return (
+    <>
+      <span>{contact.address}</span>
+      <a href={`mailto:${contact.email}`} className="text-yellow hover:underline">
+        {contact.email}
+      </a>
+      <a href={phoneHref(contact.phone)} className="text-yellow hover:underline">
+        {contact.phone}
+      </a>
+    </>
   );
 }

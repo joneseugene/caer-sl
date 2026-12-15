@@ -5,7 +5,7 @@ export const siteConfig = {
   name: "CAER-SL",
   fullName: "Centre for Academic Excellence and Research, Sierra Leone",
   description:
-    "CAER-SL measures what matters in higher education, so students, universities and employers in Sierra Leone can make better choices.",
+    "CAER-SL ranks universities, tracks graduate employment and researches rights, climate and access to education, so learners, institutions and policymakers in Sierra Leone can make better choices.",
   contact: {
     address: "14 Pultney Street, Freetown, Sierra Leone",
     email: "info.caersl@gmail.com",

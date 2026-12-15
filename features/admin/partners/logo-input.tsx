@@ -11,10 +11,24 @@ type LogoInputProps = {
   current?: ReactNode;
   error?: string;
   onChange: (file: File | null, problem?: string) => void;
+  label?: string;
+  hint?: string;
+  required?: boolean;
+  /** The size of the preview. */
+  previewClassName?: string;
 };
 
-/** Picks a logo and shows it straight away. */
-export function LogoInput({ file, current, error, onChange }: LogoInputProps) {
+/** Picks a picture (a logo, by default) and shows it straight away. */
+export function LogoInput({
+  file,
+  current,
+  error,
+  onChange,
+  label = "Logo",
+  hint = "PNG, JPG or WebP, under 2 MB.",
+  required = true,
+  previewClassName = "h-20 max-w-full object-contain",
+}: LogoInputProps) {
   const id = useId();
   const [preview, setPreview] = useState<string>();
 
@@ -31,8 +45,8 @@ export function LogoInput({ file, current, error, onChange }: LogoInputProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
-        Logo
-        <RequiredMark spoken />
+        {label}
+        {required && <RequiredMark spoken />}
       </label>
       <div
         className={cn(
@@ -42,12 +56,12 @@ export function LogoInput({ file, current, error, onChange }: LogoInputProps) {
       >
         {file && preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- the file is only in this browser so far
-          <img src={preview} alt="" className="h-20 max-w-full object-contain" />
+          <img src={preview} alt="" className={previewClassName} />
         ) : (
           (!file && current) || <Icon name="plus" className="text-muted" />
         )}
         <span className="max-w-full truncate text-sm font-semibold text-blue">
-          {file ? file.name : current ? "Change logo" : "Choose a picture"}
+          {file ? file.name : current ? `Change ${label.toLowerCase()}` : "Choose a picture"}
         </span>
         <input
           id={id}
@@ -69,7 +83,7 @@ export function LogoInput({ file, current, error, onChange }: LogoInputProps) {
         <FieldError id={`${id}-note`} message={error} />
       ) : (
         <p id={`${id}-note`} className="text-[13px] text-muted">
-          PNG, JPG or WebP, under 2 MB.
+          {hint}
         </p>
       )}
     </div>

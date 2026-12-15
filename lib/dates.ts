@@ -36,3 +36,11 @@ export const formatDate = format({ day: "numeric", month: "short", year: "numeri
 export const formatDateTime = format({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const formatDayMonth = format({ day: "numeric", month: "short" });
 export const formatMonth = format({ month: "short", year: "numeric" });
+
+/** "3 Mar 2026", "3–5 Mar 2026", "28 Feb – 2 Mar 2026" or "30 Dec 2025 – 2 Jan 2026". */
+export function formatPeriod(start: Date, end?: Date | null): string {
+  if (!end || +end <= +start) return formatDate(start);
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  if (sameYear && start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()}–${formatDate(end)}`;
+  return `${sameYear ? formatDayMonth(start) : formatDate(start)} – ${formatDate(end)}`;
+}
