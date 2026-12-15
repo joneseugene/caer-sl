@@ -30,14 +30,16 @@ type ReadMoreProps = {
   align?: "start" | "center";
   className?: string;
   textClassName?: string;
-  /** Replaces the button's own look; it always sits at the bottom. */
+  /** Replaces the button's own look. */
   buttonClassName?: string;
+  /** For the full-width row the button sits in, at the card's bottom: e.g. a divider above it. */
+  footerClassName?: string;
 };
 
 /** The dialog sits inside too, so only the text itself is centred, not the dialog's title. */
 const aligns = {
-  start: { box: "items-start", text: "" },
-  center: { box: "items-center", text: "text-center" },
+  start: { box: "items-start", text: "", footer: "justify-start" },
+  center: { box: "items-center", text: "text-center", footer: "justify-center" },
 };
 
 const linkLook =
@@ -59,6 +61,7 @@ export function ReadMore({
   className,
   textClassName,
   buttonClassName,
+  footerClassName,
 }: ReadMoreProps) {
   const textRef = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(false);
@@ -83,16 +86,15 @@ export function ReadMore({
         </div>
       )}
       {(cut || always) && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          // At the bottom of a stretched card, so the buttons of a row line up.
-          className={cn("mt-auto", buttonClassName ?? linkLook)}
-        >
-          {label}
-          <span className="sr-only">: {title}</span>
-          <Icon name="arrowRight" size={16} />
-        </button>
+        // A full-width row at the bottom of a stretched card, so the buttons of a
+        // row line up, and the row (not the button's own width) places the button.
+        <div className={cn("mt-auto flex w-full self-stretch", aligns[align].footer, footerClassName)}>
+          <button type="button" onClick={() => setOpen(true)} className={buttonClassName ?? linkLook}>
+            {label}
+            <span className="sr-only">: {title}</span>
+            <Icon name="arrowRight" size={16} />
+          </button>
+        </div>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} title={title} description={description}>
         {full}
