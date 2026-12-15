@@ -59,7 +59,8 @@ async function TeamList() {
                     description={person.role}
                     className="w-full flex-1 gap-5"
                     textClassName="whitespace-pre-line text-[15px] leading-relaxed text-muted"
-                    buttonClassName="inline-flex w-full items-center justify-center gap-1.5 border-t border-line pt-4 text-sm font-semibold text-blue hover:text-navy focus-visible:rounded-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+                    footerClassName="border-t border-line pt-4"
+                    buttonClassName="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-blue hover:text-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
                     full={<PersonDetail name={person.name} role={person.role} bio={person.bio} url={person.url} photo={photo} />}
                   >
                     {person.bio}
