@@ -26,9 +26,22 @@ type ReadMoreProps = {
   description?: ReactNode;
   /** Everything, shown in the dialog. */
   full: ReactNode;
+  /** Lines up the text and the button: on the left, or in the middle of a centred card. */
+  align?: "start" | "center";
   className?: string;
   textClassName?: string;
+  /** Replaces the button's own look; it always sits at the bottom. */
+  buttonClassName?: string;
 };
+
+/** The dialog sits inside too, so only the text itself is centred, not the dialog's title. */
+const aligns = {
+  start: { box: "items-start", text: "" },
+  center: { box: "items-center", text: "text-center" },
+};
+
+const linkLook =
+  "inline-flex items-center gap-1 rounded-sm text-[15px] font-semibold text-blue hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue";
 
 /**
  * Keeps cards the same size: long text stops after a few lines, and only then
@@ -42,8 +55,10 @@ export function ReadMore({
   title,
   description,
   full,
+  align = "start",
   className,
   textClassName,
+  buttonClassName,
 }: ReadMoreProps) {
   const textRef = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(false);
@@ -61,9 +76,9 @@ export function ReadMore({
   }, []);
 
   return (
-    <div className={cn("flex flex-col items-start gap-2", className)}>
+    <div className={cn("flex flex-col gap-2", aligns[align].box, className)}>
       {children && (
-        <div ref={textRef} className={cn(clamps[lines], textClassName)}>
+        <div ref={textRef} className={cn(clamps[lines], aligns[align].text, textClassName)}>
           {children}
         </div>
       )}
@@ -72,7 +87,7 @@ export function ReadMore({
           type="button"
           onClick={() => setOpen(true)}
           // At the bottom of a stretched card, so the buttons of a row line up.
-          className="mt-auto inline-flex items-center gap-1 rounded-sm text-[15px] font-semibold text-blue hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+          className={cn("mt-auto", buttonClassName ?? linkLook)}
         >
           {label}
           <span className="sr-only">: {title}</span>

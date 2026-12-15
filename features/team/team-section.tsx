@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Container, EmptyState, Icon, PersonPhoto, ReadMore, SectionHeading, Skeleton } from "@/components/ui";
 import { routes } from "@/config/routes";
-import { cn } from "@/lib/cn";
 import { getSiteContent } from "@/features/site-content/server/site-content";
 import { listShownTeam } from "./server/team";
 
@@ -31,29 +30,41 @@ async function TeamList() {
           {team.map((person) => {
             const photo = person.hasPhoto ? routes.teamPhoto(person.id, +person.updatedAt) : null;
             return (
-              <li key={person.id} className="flex flex-col items-center gap-4 rounded-xl border border-line bg-white p-6 text-center">
-                <PersonPhoto name={person.name} src={photo} className="size-32 text-3xl ring-4 ring-surface" />
-                {/* One line each, so every card's text starts at the same height. The details show them whole. */}
-                <div className="flex w-full min-w-0 flex-col gap-0.5">
-                  <h3 className="truncate text-lg font-bold leading-snug" title={person.name}>
-                    {person.name}
-                  </h3>
-                  <p className="truncate text-xs font-semibold uppercase tracking-wider text-blue" title={person.role}>
-                    {person.role}
-                  </p>
+              <li
+                key={person.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition duration-200 hover:border-line-strong motion-safe:hover:-translate-y-1"
+              >
+                {/* A band in the site's colours for the photo to sit on. */}
+                <div aria-hidden="true" className="h-24 bg-linear-to-br from-navy via-navy to-blue" />
+                <div className="flex flex-1 flex-col items-center gap-4 px-6 pb-6">
+                  <PersonPhoto name={person.name} src={photo} className="-mt-16 size-32 text-3xl ring-4 ring-white" />
+                  {/* One line each, so every card's text starts at the same height. The details show them whole. */}
+                  <div className="flex w-full min-w-0 flex-col items-center gap-2">
+                    <h3 className="w-full truncate text-center text-lg font-bold leading-snug" title={person.name}>
+                      {person.name}
+                    </h3>
+                    <p
+                      className="max-w-full truncate rounded-full bg-yellow-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-navy"
+                      title={person.role}
+                    >
+                      {person.role}
+                    </p>
+                  </div>
+                  <ReadMore
+                    always
+                    align="center"
+                    label="View details"
+                    lines={3}
+                    title={person.name}
+                    description={person.role}
+                    className="w-full flex-1 gap-5"
+                    textClassName="whitespace-pre-line text-[15px] leading-relaxed text-muted"
+                    buttonClassName="inline-flex w-full items-center justify-center gap-1.5 border-t border-line pt-4 text-sm font-semibold text-blue hover:text-navy focus-visible:rounded-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+                    full={<PersonDetail name={person.name} role={person.role} bio={person.bio} url={person.url} photo={photo} />}
+                  >
+                    {person.bio}
+                  </ReadMore>
                 </div>
-                <ReadMore
-                  always
-                  label="View details"
-                  lines={3}
-                  title={person.name}
-                  description={person.role}
-                  className="w-full flex-1 items-center gap-4"
-                  textClassName="whitespace-pre-line text-[15px] text-muted"
-                  full={<PersonDetail name={person.name} bio={person.bio} url={person.url} photo={photo} />}
-                >
-                  {person.bio}
-                </ReadMore>
               </li>
             );
           })}
@@ -65,36 +76,33 @@ async function TeamList() {
   );
 }
 
-type PersonDetailProps = { name: string; bio: string | null; url: string | null; photo: string | null };
+type PersonDetailProps = { name: string; role: string; bio: string | null; url: string | null; photo: string | null };
 
 /** Everything about someone, in the "View details" dialog: the optional parts only show here. */
-function PersonDetail({ name, bio, url, photo }: PersonDetailProps) {
+function PersonDetail({ name, role, bio, url, photo }: PersonDetailProps) {
   return (
-    <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
-      <PersonPhoto name={name} src={photo} className="size-40 text-4xl ring-4 ring-surface" />
-      <div className="flex min-w-0 flex-col gap-4">
-        {bio ? (
-          <p className="whitespace-pre-line text-base leading-relaxed text-muted">{bio}</p>
-        ) : (
-          <p className="text-base text-muted">No biography yet.</p>
-        )}
-        {url && <ProfileLink name={name} url={url} />}
+    <div className="flex flex-col items-center gap-6 text-center">
+      <div className="flex flex-col items-center gap-3">
+        <PersonPhoto name={name} src={photo} className="size-44 text-5xl ring-4 ring-yellow-soft" />
+        <p className="rounded-full bg-yellow-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-navy">{role}</p>
       </div>
+      {bio ? (
+        <p className="whitespace-pre-line text-left text-base leading-relaxed text-muted">{bio}</p>
+      ) : (
+        <p className="text-base text-muted">No biography yet.</p>
+      )}
+      {url && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-navy transition-colors hover:border-blue hover:text-blue focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+        >
+          View profile <Icon name="external" size={16} />
+          <span className="sr-only">of {name}</span>
+        </a>
+      )}
     </div>
-  );
-}
-
-function ProfileLink({ name, url, className }: { name: string; url: string; className?: string }) {
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn("inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue hover:underline", className)}
-    >
-      Profile <Icon name="external" size={16} />
-      <span className="sr-only">of {name}</span>
-    </a>
   );
 }
 
@@ -105,7 +113,7 @@ function TeamSkeleton() {
       <Skeleton className="h-14 max-w-[420px]" />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-80" />
+          <Skeleton key={i} className="h-96" />
         ))}
       </div>
     </div>
