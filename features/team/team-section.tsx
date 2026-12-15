@@ -1,6 +1,7 @@
 import { Suspense } from "react";
-import { Container, EmptyState, Icon, PersonPhoto, SectionHeading, Skeleton } from "@/components/ui";
+import { Container, EmptyState, Icon, PersonPhoto, ReadMore, SectionHeading, Skeleton } from "@/components/ui";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/cn";
 import { getSiteContent } from "@/features/site-content/server/site-content";
 import { listShownTeam } from "./server/team";
 
@@ -27,36 +28,65 @@ async function TeamList() {
       </header>
       {team.length ? (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {team.map((person) => (
-            <li key={person.id} className="flex flex-col items-center gap-4 rounded-xl border border-line bg-white p-6 text-center">
-              <PersonPhoto
-                name={person.name}
-                src={person.hasPhoto ? routes.teamPhoto(person.id, +person.updatedAt) : null}
-                className="size-32 text-3xl"
-              />
-              <div className="flex flex-col gap-1">
-                <h3 className="text-xl font-bold leading-snug">{person.name}</h3>
-                <p className="font-semibold text-blue">{person.role}</p>
-              </div>
-              {person.bio && <p className="whitespace-pre-line text-[15px] text-muted">{person.bio}</p>}
-              {person.url && (
-                <a
-                  href={person.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-auto inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue hover:underline"
-                >
-                  Profile <Icon name="external" size={16} />
-                  <span className="sr-only">of {person.name}</span>
-                </a>
-              )}
-            </li>
-          ))}
+          {team.map((person) => {
+            const photo = person.hasPhoto ? routes.teamPhoto(person.id, +person.updatedAt) : null;
+            return (
+              <li key={person.id} className="flex flex-col items-center gap-4 rounded-xl border border-line bg-white p-6 text-center">
+                <PersonPhoto name={person.name} src={photo} className="size-36 text-3xl ring-4 ring-surface" />
+                <div className="flex flex-col gap-1">
+                  <h3 className="line-clamp-2 text-xl font-bold leading-snug">{person.name}</h3>
+                  <p className="line-clamp-2 font-semibold text-blue">{person.role}</p>
+                </div>
+                {person.bio && (
+                  <ReadMore
+                    lines={3}
+                    title={person.name}
+                    description={person.role}
+                    className="items-center"
+                    textClassName="whitespace-pre-line text-[15px] text-muted"
+                    full={<PersonDetail name={person.name} bio={person.bio} url={person.url} photo={photo} />}
+                  >
+                    {person.bio}
+                  </ReadMore>
+                )}
+                {person.url && <ProfileLink name={person.name} url={person.url} className="mt-auto" />}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <EmptyState icon="family" title="Our team will be here soon" />
       )}
     </>
+  );
+}
+
+type PersonDetailProps = { name: string; bio: string; url: string | null; photo: string | null };
+
+/** The whole of someone's card, in the "Read more" dialog. */
+function PersonDetail({ name, bio, url, photo }: PersonDetailProps) {
+  return (
+    <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
+      <PersonPhoto name={name} src={photo} className="size-40 text-4xl ring-4 ring-surface" />
+      <div className="flex min-w-0 flex-col gap-4">
+        <p className="whitespace-pre-line text-base leading-relaxed text-muted">{bio}</p>
+        {url && <ProfileLink name={name} url={url} />}
+      </div>
+    </div>
+  );
+}
+
+function ProfileLink({ name, url, className }: { name: string; url: string; className?: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn("inline-flex items-center gap-1.5 text-[15px] font-semibold text-blue hover:underline", className)}
+    >
+      Profile <Icon name="external" size={16} />
+      <span className="sr-only">of {name}</span>
+    </a>
   );
 }
 

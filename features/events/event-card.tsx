@@ -23,7 +23,7 @@ export function EventCard({ event }: { event: PublicEvent }) {
             </span>
           )}
         </p>
-        <h3 className="text-[19px] font-bold leading-snug">
+        <h3 className="line-clamp-2 text-[19px] font-bold leading-snug">
           {/* The link covers the card. */}
           <Link
             href={routes.event(event.slug)}
@@ -33,6 +33,10 @@ export function EventCard({ event }: { event: PublicEvent }) {
           </Link>
         </h3>
         <p className="line-clamp-3 text-base text-muted">{event.summary}</p>
+        {/* The card is already the link; this only says so. */}
+        <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1 pt-2 text-[15px] font-semibold text-blue">
+          Read more <Icon name="arrowRight" size={16} className="transition-transform group-hover:translate-x-0.5" />
+        </span>
       </div>
     </article>
   );

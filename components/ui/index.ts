@@ -19,3 +19,4 @@ export * from "./select";
 export * from "./skeleton";
 export * from "./toast";
 export * from "./person-photo";
+export * from "./read-more";

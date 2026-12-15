@@ -21,7 +21,8 @@ export function EventImage({ event, className, priority }: EventImageProps) {
           fill
           unoptimized
           priority={priority}
-          className="object-cover"
+          // People in event photos are usually in the upper part, so crop more from the bottom.
+          className="object-cover object-[50%_35%]"
         />
       ) : (
         <span aria-hidden="true" className="flex size-full items-center justify-center text-yellow">

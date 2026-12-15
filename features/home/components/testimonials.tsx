@@ -1,4 +1,4 @@
-import { Container, Icon, PersonPhoto, SectionHeading } from "@/components/ui";
+import { Container, Icon, PersonPhoto, ReadMore, SectionHeading } from "@/components/ui";
 import { routes } from "@/config/routes";
 import { MIN_TESTIMONIALS } from "@/features/site-content/sections";
 import { getSiteContent } from "@/features/site-content/server/site-content";
@@ -16,27 +16,47 @@ export async function Testimonials() {
       <Container className="flex flex-col gap-8 py-14 md:py-18">
         <SectionHeading>{heading}</SectionHeading>
         <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {testimonials.slice(0, SHOWN).map((t) => (
-            <li key={t.id}>
-              <figure className="flex h-full flex-col gap-5 rounded-xl border border-line bg-white p-6">
-                <Icon name="quote" size={30} className="text-yellow" />
-                <blockquote className="flex-1 whitespace-pre-line text-[17px] leading-relaxed">{t.quote}</blockquote>
-                <figcaption className="flex items-center gap-3">
-                  <PersonPhoto
-                    name={t.name}
-                    src={t.hasPhoto ? routes.testimonialPhoto(t.id, +t.updatedAt) : null}
-                    className="size-12 text-sm"
-                  />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{t.name}</span>
-                    {t.role && <span className="text-sm text-muted">{t.role}</span>}
-                  </span>
-                </figcaption>
-              </figure>
-            </li>
-          ))}
+          {testimonials.slice(0, SHOWN).map((t) => {
+            const photo = t.hasPhoto ? routes.testimonialPhoto(t.id, +t.updatedAt) : null;
+            return (
+              <li key={t.id}>
+                <figure className="flex h-full flex-col gap-5 rounded-xl border border-line bg-white p-6">
+                  <Icon name="quote" size={30} className="text-yellow" />
+                  <ReadMore
+                      as="blockquote"
+                      className="flex-1"
+                      lines={5}
+                      title={t.name}
+                      description={t.role}
+                      textClassName="whitespace-pre-line text-[17px] leading-relaxed"
+                      full={
+                        <figure className="flex flex-col gap-5">
+                          <blockquote className="whitespace-pre-line text-[17px] leading-relaxed">{t.quote}</blockquote>
+                          <Caption name={t.name} role={t.role} photo={photo} />
+                        </figure>
+                      }
+                    >
+                      {t.quote}
+                    </ReadMore>
+                  <Caption name={t.name} role={t.role} photo={photo} />
+                </figure>
+              </li>
+            );
+          })}
         </ul>
       </Container>
     </section>
+  );
+}
+
+function Caption({ name, role, photo }: { name: string; role: string | null; photo: string | null }) {
+  return (
+    <figcaption className="flex items-center gap-3.5">
+      <PersonPhoto name={name} src={photo} className="size-16 text-lg ring-2 ring-surface" />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-semibold">{name}</span>
+        {role && <span className="line-clamp-2 text-sm text-muted">{role}</span>}
+      </span>
+    </figcaption>
   );
 }

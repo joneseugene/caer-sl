@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FieldError, Icon, RequiredMark } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { fitPicture, type PictureFit } from "../shared/fit-picture";
 import { checkLogo, logoTypes } from "./partner-schema";
 
 type LogoInputProps = {
@@ -16,6 +17,8 @@ type LogoInputProps = {
   required?: boolean;
   /** The size of the preview. */
   previewClassName?: string;
+  /** For photos: scale big ones down before sending, and warn about small ones. */
+  fit?: PictureFit;
 };
 
 /** Picks a picture (a logo, by default) and shows it straight away. */
@@ -28,9 +31,31 @@ export function LogoInput({
   hint = "PNG, JPG or WebP, under 2 MB.",
   required = true,
   previewClassName = "h-20 max-w-full object-contain",
+  fit,
 }: LogoInputProps) {
   const id = useId();
   const [preview, setPreview] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [preparing, setPreparing] = useState(false);
+  // Only the latest choice counts, if a slow one finishes after it.
+  const latest = useRef(0);
+
+  async function pick(picked: File) {
+    const turn = ++latest.current;
+    setNotice(undefined);
+    if (!fit) {
+      const problem = checkLogo(picked);
+      onChange(problem ? file : picked, problem ?? undefined);
+      return;
+    }
+    setPreparing(true);
+    const result = await fitPicture(picked, fit);
+    if (turn !== latest.current) return;
+    setPreparing(false);
+    if ("problem" in result) return onChange(file, result.problem);
+    setNotice(result.notice);
+    onChange(result.file);
+  }
 
   useEffect(() => {
     if (!file) return;
@@ -61,7 +86,7 @@ export function LogoInput({
           (!file && current) || <Icon name="plus" className="text-muted" />
         )}
         <span className="max-w-full truncate text-sm font-semibold text-blue">
-          {file ? file.name : current ? `Change ${label.toLowerCase()}` : "Choose a picture"}
+          {preparing ? "Preparing…" : file ? file.name : current ? `Change ${label.toLowerCase()}` : "Choose a picture"}
         </span>
         <input
           id={id}
@@ -73,18 +98,17 @@ export function LogoInput({
           onChange={(event) => {
             const picked = event.target.files?.[0];
             event.target.value = "";
-            if (!picked) return;
-            const problem = checkLogo(picked);
-            onChange(problem ? file : picked, problem ?? undefined);
+            if (picked) void pick(picked);
           }}
         />
       </div>
       {error ? (
         <FieldError id={`${id}-note`} message={error} />
       ) : (
-        <p id={`${id}-note`} className="text-[13px] text-muted">
-          {hint}
-        </p>
+        <div id={`${id}-note`} className="flex flex-col gap-1 text-[13px]">
+          {notice && file && <p className="font-medium text-navy">{notice}</p>}
+          <p className="text-muted">{hint}</p>
+        </div>
       )}
     </div>
   );

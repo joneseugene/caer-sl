@@ -2,6 +2,7 @@
 
 import { Button, PersonPhoto } from "@/components/ui";
 import { LogoInput } from "../partners/logo-input";
+import { personPhotoFit } from "./fit-picture";
 
 export type PhotoValue = { file: File | null; remove: boolean };
 
@@ -22,8 +23,9 @@ export function PhotoField({ name, saved, value, error, onChange }: PhotoFieldPr
       <LogoInput
         label="Photo"
         required={false}
-        hint="Optional. A square PNG, JPG or WebP, under 2 MB. Without one, their initials show."
-        previewClassName="size-24 rounded-full object-cover"
+        hint="Optional. A clear photo of their face, ideally square and at least 400 px across. Big photos are resized for you. Without one, their initials show."
+        previewClassName="size-24 rounded-full object-cover object-[50%_30%]"
+        fit={personPhotoFit}
         file={value.file}
         current={current && <PersonPhoto name={name} src={current} className="size-24" />}
         error={error}

@@ -8,6 +8,7 @@ import { routes } from "@/config/routes";
 import { EventImage } from "@/features/events/event-image";
 import type { RichNode } from "@/lib/rich-text";
 import { LogoInput } from "../partners/logo-input";
+import { eventPictureFit } from "../shared/fit-picture";
 import { saveEventAction } from "./actions";
 import { toDayInput, type EventField, type EventValues } from "./event-schema";
 import type { EditableEvent } from "./server/events";
@@ -110,8 +111,9 @@ export function EventForm({ event }: { event?: EditableEvent }) {
         <LogoInput
           label="Picture"
           required={false}
-          hint="Optional. A wide photo works best. PNG, JPG or WebP, under 2 MB."
-          previewClassName="aspect-[16/10] h-40 max-w-full rounded-md object-cover"
+          hint="Optional. A wide photo, at least 1000 px across, works best. Big photos are resized for you."
+          previewClassName="aspect-[16/10] h-40 max-w-full rounded-md object-cover object-[50%_35%]"
+          fit={eventPictureFit}
           file={image}
           current={event && showsImage && <EventImage event={event} className="aspect-[16/10] h-40 max-w-full rounded-md" />}
           error={problem.errors?.image}
