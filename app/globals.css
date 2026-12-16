@@ -46,6 +46,44 @@ body {
   scrollbar-color: rgb(255 255 255 / 0.2) transparent;
 }
 
+/*
+ * Public pages: type tuned for reading. These are base styles, so a utility on an element (tracking-wide, say) still wins.
+ */
+@layer base {
+  .public-site {
+    /* A lower-case l with a tail, so "Il1" reads clearly in names, emails and codes. */
+    font-feature-settings: "cv05";
+    font-optical-sizing: auto;
+    /* No fake bold or slanted letters when a weight or style isn't loaded. */
+    font-synthesis-weight: none;
+  }
+
+  /* Headings break into even lines; paragraphs avoid a single word on the last line. */
+  .public-site :is(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
+  .public-site :is(p, li, blockquote, figcaption, dd) {
+    text-wrap: pretty;
+  }
+
+  /* Large serif type looks loose at normal spacing; draw it slightly tighter. */
+  .public-site :is(h1, h2, h3).font-serif,
+  .public-site .rich-text :is(h2, h3) {
+    letter-spacing: -0.012em;
+  }
+
+  /* Opening quotation marks hang in the margin, so the text lines up (Safari). */
+  .public-site blockquote {
+    hanging-punctuation: first;
+  }
+
+  /* Numbers in tables line up in columns. */
+  .public-site table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 /* No focus outline on form inputs. Buttons and links keep theirs. */
 @layer base {
   input,
